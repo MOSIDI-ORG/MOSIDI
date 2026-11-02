@@ -7,5 +7,6 @@ pg_tileserv.env
 services/frontend/.DS_Store
 services/frontend/dist
 services/frontend/.DS_Store
-services/frontend/.env.development
+services/.DS_Store
 services/frontend/.env.production
+services/frontend/.env.development

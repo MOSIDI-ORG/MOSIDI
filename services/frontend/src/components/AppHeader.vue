@@ -4,7 +4,7 @@
  
         <v-row class="d-flex align-center justify-between mt-2" >
             <v-img
-                :src="isMinimized?'icons/mosidi-logo-minimized.svg':'icons/mosidi-logo.svg'"
+                :src="isMinimized?'icons/mosidi-logo-minimized.svg':logoSrc"
                 :height="isMinimized?'20':'15'"
                 :width="isMinimized?'20':'15'"
                 :style="isMinimized?'margin-left:25px; margin-top: 9px':'margin-left:-10px;margin-top: 5px'"
@@ -52,8 +52,10 @@
                           
                        </v-list>
             </v-menu>
-            <v-menu offset-y
-                       >
+            <v-menu 
+                offset-y
+                
+            >
                 <template v-slot:activator="{ props }">
                     <v-btn
                         v-bind="props"
@@ -73,7 +75,23 @@
                 </template>
 
                 <v-list style="border-radius:8px;  border: 1px solid rgba(0, 0, 0, 0.2); ">
-                           
+                           <v-list-item
+                            @click="onboardingTutorial=true"
+                            
+                            >
+                                <template  v-slot:prepend>
+                                    <v-btn 
+                                        density="compact" 
+                                        variant="text" 
+                                        icon 
+                                        
+                                    >
+                                        <img src="icons/information.svg"  width="18" height="18" />
+                                    </v-btn> 
+                                    <v-list-item-title class="ml-3">Tutorial</v-list-item-title>
+                                </template>
+                               
+                            </v-list-item>
                             <v-list-item
                             @click="shareDialog=true"
                             
@@ -105,6 +123,23 @@
                                         <img src="icons/export.svg"  width="18" height="18" />
                                     </v-btn> 
                                     <v-list-item-title class="ml-3">{{ $t('app-header.export') }}</v-list-item-title>
+                                </template>
+                               
+                            </v-list-item>
+                            <v-list-item
+                                @click="importDialog=true"
+                            
+                            >
+                                <template  v-slot:prepend>
+                                    <v-btn 
+                                        density="compact" 
+                                        variant="text" 
+                                        icon 
+                                        
+                                    >
+                                        <img src="icons/import.svg"  width="18" height="18" />
+                                    </v-btn> 
+                                    <v-list-item-title class="ml-3">Import</v-list-item-title>
                                 </template>
                                
                             </v-list-item>
@@ -159,7 +194,12 @@ import { storeToRefs } from "pinia"
 import { useI18n } from 'vue-i18n';
 import { useMapExportStore } from '../stores/mapExport'
 import { useMapShareStore } from '../stores/mapShare'
+import { useMapImportStore } from '../stores/mapImport'
 import { useMenuStore } from '../stores/menu'
+import { useTutorialStore } from '../stores/tutorial'
+import { getConfig } from '../services/config'
+
+const logoSrc = getConfig().logo || 'icons/innowest.svg'
 
 const { locale } = useI18n();
 const toggleMinimize = ()=>{
@@ -169,7 +209,10 @@ const toggleMinimize = ()=>{
 let { isMinimized } = storeToRefs(useMenuStore())
 
 let { exportDialog } = storeToRefs(useMapExportStore())
+let { importDialog } = storeToRefs(useMapImportStore())
 let { shareDialog } = storeToRefs(useMapShareStore())
+let { onboardingTutorial } = storeToRefs(useTutorialStore())
+
 
 const toggleLanguage =(lang) => {
     locale.value = lang;
@@ -178,7 +221,7 @@ const toggleLanguage =(lang) => {
 </script>
 <style scoped>
   .app-header{
-    border-radius: 8px;  
+    border-radius: 8px;
     position: absolute;
     top: 10px;
     left: 10px;

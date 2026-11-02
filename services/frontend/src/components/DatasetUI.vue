@@ -28,7 +28,7 @@
                     </span>
                 </div>
                    
-                <div  v-if="indicatorStore.indicatorArray[datasetSearchStore.selectedDataset] && addedDatasetsStore?.addedLayers[datasetSearchStore?.selectedDataset]?.dct_type=='indikator'">
+                <div id="added-dataset-time"  v-if="indicatorStore.indicatorArray[datasetSearchStore.selectedDataset] && addedDatasetsStore?.addedLayers[datasetSearchStore?.selectedDataset]?.dct_type=='indikator'">
                     <v-row >
                         <v-col cols="12" sm="7" class="ml-3 mt-3">
                             <v-select
@@ -59,12 +59,36 @@
             </v-card>
         </v-card>
         <v-card :style="{ left: isMinimized ? '90px' : '382px' }" v-show="addedDatasetsStore?.addedLayers[datasetSearchStore?.selectedDataset]?.dct_type=='indikator'"  class="added-indikator-ui mx-auto animated-transform"  width="371">
+            <div id="added-dataset-detailed-operations">
+            <v-row no-gutters style="" class="d-flex mt-6 mb-0">
+                <v-col cols="12" sm="4" class=" ">
+                    <div class="v-label" >Map type</div>
+                </v-col>
+                <v-col cols="12" sm="6" class="ml-8 d-flex justify-end align-center" v-if="indicatorStore.indicatorArray[datasetSearchStore.selectedDataset]">
+                    <v-select
+                        :items="visualizationTypes"
+                        item-title="title"
+                        item-value="value"
+                        density="compact"
+                        label="Visualization"
+                        v-model="indicatorStore.indicatorArray[datasetSearchStore.selectedDataset].visualizationType"
+                        @update:modelValue="changeVisualizationtype(datasetSearchStore?.selectedDataset)"
+                        variant="solo"
+                        dense
+                        outlined
+                        single-line
+                        hide-details
+                    >
+                    </v-select>
+                </v-col>
+            </v-row>
+            <v-divider style="margin-left: 15px; margin-right: 15px;"></v-divider>
             <v-row no-gutters style="" class="d-flex mt-4">
                 <v-col cols="12" sm="3" class=" ">
                     <div class="v-label" >{{$t('dataset.histogram.title')}}</div>
                 </v-col>
-                <div id="histogram" ref="histogram" style="width: 100%; height: 230px;"></div>
-
+                <!-- Changed height from 230px to 150px -->
+                <div id="histogram" ref="histogram" style="width: 100%; height: 150px;"></div>
             </v-row>
 
             <v-divider style="margin-left: 15px; margin-right: 15px;" class=" mt-10"></v-divider>
@@ -165,10 +189,13 @@
 
                 </v-col>
             </v-row>
+            </div>
+             
             <v-divider style="margin-left: 15px; margin-right: 15px;" class="mt-2"></v-divider>
             <v-menu>
                 <template v-slot:activator="{ props }">
                     <v-list-item
+                        id="data-combine-btn"
                         v-bind="props"
                         :subtitle="$t('bivariate.subtitle')"
                         :title="$t('bivariate.title')"
@@ -177,13 +204,13 @@
                     >
                         <template v-slot:prepend>
                             <v-avatar>
-                                <v-img src="icons/combine.svg" />
+                                <IconCircleCombine :size="40" />
                             </v-avatar>
                         </template>
                     </v-list-item>
                 </template>
 
-                <v-list>
+                <v-list id="data-combine-list">
                     <v-list-item
                         @click="bivariateUI = true; trivariateUI = false"
                         prepend-icon="mdi-chart-scatter-plot"
@@ -269,7 +296,7 @@
                 </v-col>
             </v-row>
         </v-card>
-        <v-card :style="{ left: isMinimized ? '461px' : '753px' }" v-show="bivariateUI==true" class="dataset-bivariate-ui mx-auto text-left animated-transform"  width="371">
+        <v-card id="bivariate-ui-element" :style="{ left: isMinimized ? '461px' : '753px' }" v-show="bivariateUI==true" class="dataset-bivariate-ui mx-auto text-left animated-transform"  width="371">
             <v-card  density="compact" width="371" style="background-color: black; color: white;position: sticky; top: 0; z-index: 100;">
                 <div class="d-flex align-center" style="padding: 8px;">
                     <span style="font-size: 1.25rem; font-weight: 500;" class="ml-2">
@@ -287,10 +314,10 @@
                
                     
             </v-card>
-            <BivariateUI @addStyleExpressionByYear="addStyleExpressionByYear" @backtoUnivariateMap="backtoUnivariateMap" class="mb-2"></BivariateUI>
+            <BivariateUI id="bivariate-ui-element" ref="bivariateRef" @addStyleExpressionByYear="addStyleExpressionByYear" @backtoUnivariateMap="backtoUnivariateMap" class="mb-2"></BivariateUI>
             
         </v-card>
-        <v-card :style="{ left: isMinimized ? '461px' : '753px' }" v-show="trivariateUI==true" class="dataset-trivariate-ui mx-auto text-left animated-transform"  width="371">
+        <v-card id="trivariate-ui-element" :style="{ left: isMinimized ? '461px' : '753px' }" v-show="trivariateUI==true" class="dataset-trivariate-ui mx-auto text-left animated-transform"  width="371">
             <v-card  density="compact" width="371" style="background-color: black; color: white;position: sticky; top: 0; z-index: 100;">
                 <div class="d-flex align-center" style="padding: 8px;">
                     <span style="font-size: 1.25rem; font-weight: 500;" class="ml-2">
@@ -308,17 +335,17 @@
                
                     
             </v-card>
-            <TrivariateUI @addTernaryLayerToMap="addTernaryLayerToMap" @backtoUnivariateMap="backtoUnivariateMap" style="flex: 1; min-height: 0; overflow: hidden;"></TrivariateUI>
+            <TrivariateUI id="trivariate-ui-element" ref="trivariateRef"  @addTernaryLayerToMap="addTernaryLayerToMap" @backtoUnivariateMap="backtoUnivariateMap" style="flex: 1; min-height: 0; overflow: hidden;"></TrivariateUI>
 
         </v-card>
-        <v-card :style="{ left: isMinimized ? '90px' : '382px' }" v-show="addedDatasetsStore?.addedLayers[datasetSearchStore?.selectedDataset]?.dct_type=='table' || addedDatasetsStore?.addedLayers[datasetSearchStore?.selectedDataset]?.dct_type=='raster'" class="added-table-ui mx-auto animated-transform"  width="371">
+        <v-card :style="{ left: isMinimized ? '90px' : '382px' }" v-show="addedDatasetsStore?.addedLayers[datasetSearchStore?.selectedDataset]?.dct_type=='table' || addedDatasetsStore?.addedLayers[datasetSearchStore?.selectedDataset]?.dct_type=='raster' || addedDatasetsStore?.addedExternallayers[datasetSearchStore?.selectedDataset]?.dct_type=='geojson' || addedDatasetsStore?.addedExternallayers[datasetSearchStore?.selectedDataset]?.dct_type=='raster'" class="added-table-ui mx-auto animated-transform"  width="371">
             <CartographyUI  @setLayerPintProperty="setLayerPintProperty"  @addLayerToMap="addLayerToMap" @setLayerLayoutProperty="setLayerLayoutProperty" @removeLayerFromMap="removeLayerFromMap" @setLayerZoomrange="setLayerZoomrange"></CartographyUI>
         </v-card>
     </div>
 </template>
 
 <script setup>
-import { defineEmits, ref, onMounted, nextTick } from "vue"
+import { defineEmits, ref, onMounted, nextTick, onUnmounted } from "vue"
 import { storeToRefs } from "pinia";
 import { useDatasetSearchStore } from '../stores/datasetSearch'
 import { useIndicatorStore } from '@/stores/indicator'
@@ -330,32 +357,53 @@ import { useMenuStore } from '../stores/menu'
 import { useTimeSliderStore } from '@/stores/timeSlider'
 import { useCartographyDeepLink } from "@/utils/useCartographyDeepLink"
 import TrivariateUI from "@/components/TrivariateUI.vue";
+import IconCircleCombine from "@/components/icons/IconCircleCombine.vue";
 
 let { isMinimized } = storeToRefs(useMenuStore())
 let classificationMethods = ref([ "NaturalBreaks", "Quantiles", "EqualInterval"])
 //let selectedClassificationMethod = ref("NaturalBreaks")
 let bivariateUI = ref(false)
 let trivariateUI = ref(false)
-const emit = defineEmits(["filterByYear", "mapLegend", "mapStylization", "customMapStylization", "setLayerPintProperty", "setLayerLayoutProperty", "addStyleExpressionByYear", "addLayerToMap", "addTernaryLayerToMap"]);
+const emit = defineEmits(["filterByYear", "mapLegend", "mapStylization", "customMapStylization", "setLayerPintProperty", "setLayerLayoutProperty", "addStyleExpressionByYear", "addLayerToMap", "addTernaryLayerToMap", "addLayerbyMapType"]);
 
 
 const datasetSearchStore = useDatasetSearchStore()
 const indicatorStore = useIndicatorStore()
 const addedDatasetsStore = useaddedDatasetsStore()
 const timeSliderStore = useTimeSliderStore()
+function handleCombineUI(event) {
+   
+  const { mode } = event.detail
+    if (mode==='bivariate'){
+        trivariateUI.value=false
+        bivariateUI.value=true
+    }
+    else if (mode==='trivariate'){
+        trivariateUI.value=true
+        bivariateUI.value=false
+    }
+}
+
 
 
 onMounted(async () => {
   const { attach } = useCartographyDeepLink({
     mapStylizationFromDeepLink,
-    changeLayerOpacity,
+    changeLayerOpacityFromDyyplink,
     setLayerPintProperty
   })
    await nextTick()
   attach() 
+
+window.addEventListener('tour:open-combine-ui', handleCombineUI)
+
+})
+onUnmounted(() => {
+  window.removeEventListener('tour:open-combine-ui', handleCombineUI)
 })
 
-
+const bivariateRef = ref(null)
+const trivariateRef = ref (null)
 
 let userSelectedYear = ref(null)
 const toggleDataUI = ()=>{
@@ -364,9 +412,36 @@ const toggleDataUI = ()=>{
     })
     
 }
+const visualizationTypes = [
+  {
+    title: 'Polygon',
+    value: 'polygon'
+  },
+  {
+    title: 'Circle Glyph',
+    value: 'glyph'
+  }
+]
 
 const filterByYear = (indicatorName)=>{
     emit('filterByYear', indicatorName, userSelectedYear.value, indicatorStore.indicatorArray[datasetSearchStore.selectedDataset].classificationMethod)
+
+}
+const changeVisualizationtype = (indicatorName)=>{
+        emit('addLayerbyMapType', indicatorName, indicatorStore.indicatorArray[datasetSearchStore.selectedDataset].granularity)
+        emit('filterByYear', indicatorName, userSelectedYear.value, indicatorStore.indicatorArray[datasetSearchStore.selectedDataset].classificationMethod)
+
+    
+    if (indicatorStore.indicatorArray[datasetSearchStore.selectedDataset].bivariate==true){
+
+        bivariateRef.value?.getSecondIndicator( 
+            indicatorStore.indicatorArray[datasetSearchStore.selectedDataset]['secondIndicator']?.secondIndicatorName,
+            indicatorStore.indicatorArray[datasetSearchStore.selectedDataset]['granularity'])
+    }
+    else if(indicatorStore.indicatorArray[datasetSearchStore.selectedDataset].ternaryData!=null){
+        trivariateRef.value?.applyIndicators()
+    }
+    
 
 }
 const backtoUnivariateMap = (indicatorName)=>{
@@ -374,21 +449,23 @@ const backtoUnivariateMap = (indicatorName)=>{
 
 }
 const mapStylizationFromDeepLink = (colorPalette, datatype, indicatorName)=>{
-    indicatorStore.setIndicatorColorPalette(
-      {
-        colorPalette: colorPalette,
-        indicatorName: indicatorName
-      }
-    )
-    emit('mapStylization', indicatorName)
+        indicatorStore.setIndicatorColorPalette(
+            {
+                colorPalette: colorPalette,
+                indicatorName: indicatorName
+            }
+        )
+        emit('mapStylization', indicatorName)
 }   
 const assignColorPalette =  (colorPalette, datatype, indicatorName) => {
-    indicatorStore.setIndicatorColorPalette(
-      {
-        colorPalette: colorPalette,
-        indicatorName: indicatorName
-      }
-    )
+
+        indicatorStore.setIndicatorColorPalette(
+            {
+                colorPalette: colorPalette,
+                indicatorName: indicatorName
+            }
+        )
+    
     emit('mapLegend', indicatorName)
     if (datatype === 'indikator') {
              emit(
@@ -399,7 +476,6 @@ const assignColorPalette =  (colorPalette, datatype, indicatorName) => {
             )
     }
     else if (datatype=='custom indikator'){
-        console.log( indicatorStore.indicatorArray[indicatorName], "custom indikator")
         emit('customMapStylization',
         indicatorStore.indicatorArray[indicatorName][0][0],
         indicatorStore.indicatorArray[indicatorName]['classification_result'],
@@ -447,6 +523,8 @@ const addLayerToMap = (layerSpecifications)=>{
 }
 
 const changeLayerOpacity = (value, dsname)=>{
+    let visType = indicatorStore.indicatorArray[datasetSearchStore?.selectedDataset]?.visualizationType
+    let styleProperty = visType === 'polygon' ? 'fill-opacity' : 'circle-opacity';
    indicatorStore.setIndicatorOpacity(
       {
         opacity: value,
@@ -456,7 +534,23 @@ const changeLayerOpacity = (value, dsname)=>{
      emit(
         "setLayerPintProperty",
         "kommunales_gebiet_dashboard"+dsname,
-        'fill-opacity',
+        styleProperty,
+        value
+    )
+}
+const changeLayerOpacityFromDyyplink = (value, dsname, styleProperty)=>{
+    //let visType = indicatorStore.indicatorArray[datasetSearchStore?.selectedDataset]?.visualizationType
+    //let styleProperty = visType === 'polygon' ? 'fill-opacity' : 'circle-opacity';
+   indicatorStore.setIndicatorOpacity(
+      {
+        opacity: value,
+        indicatorName: dsname
+      }
+    )
+     emit(
+        "setLayerPintProperty",
+        "kommunales_gebiet_dashboard"+dsname,
+        styleProperty,
         value
     )
 }
@@ -481,7 +575,6 @@ const addTernaryLayerToMap = (data)=>{
 
 const updateIndicatoreStore = (data)=>{
     if (data.mode=="bivariate"){
-        console.log("remove trivariate")
         indicatorStore.indicatorArray[datasetSearchStore.selectedDataset].ternaryData = null
 
     }
@@ -516,6 +609,7 @@ const updateIndicatoreStore = (data)=>{
     bottom: 10px;
     left: 381px;
     z-index: 10;
+    height: fit-content;
     background-color: rgba(255,255,255,0.6);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);

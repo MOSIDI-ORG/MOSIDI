@@ -1,43 +1,45 @@
 <template>
  <v-card class="polygon-style-ui mx-auto">
    
-    <div class="text-body-2 font-weight-bold mb-1 mt-4" style="text-align: left;margin-left: 15px;">{{ $t('cartography.polygon.style') }}</div>
-
-    <v-container >
-        <v-row no-gutters style="text-align: left;" >
-        
-            <v-col cols="12" sm="4" class=" mt-3">
-                <p class="v-label" >{{ $t('cartography.polygon.type') }}</p>
-            </v-col>
-            <v-col cols="12"  sm="8" >
+    <div  class="text-body-2 font-weight-bold mb-1 mt-4" style="text-align: left;margin-left: 15px;">{{ $t('cartography.polygon.style') }}</div>
+        <div >
+            <v-container  >
+                <v-row no-gutters style="text-align: left;" >
             
-                <v-autocomplete
-                        :items="polygonStyles"
-                        label="style"
-                        density="compact"
-                        variant="solo"
-                        hide-details
-                        :menu-props="{ 'max-height': '200', 'max-width': '300'}"
-                        item-value="name"
-                        item-title="name"
-                        v-model="addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle"
-                > 
+                    <v-col cols="12" sm="4" class=" mt-3">
+                        <p class="v-label" >{{ $t('cartography.polygon.type') }}</p>
+                    </v-col>
+                    <v-col cols="12"  sm="8" >
+                    
+                        <v-autocomplete
+                                :items="polygonStyles"
+                                label="style"
+                                density="compact"
+                                variant="solo"
+                                hide-details
+                                :menu-props="{ 'max-height': '200', 'max-width': '300'}"
+                                item-value="name"
+                                item-title="name"
+                                v-model="addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle"
+                        > 
 
-                    
-                    <template v-slot:item="{ props, item }">
-                    
-                        <v-list-item
-                            prepend-avatar= 'polygon.png'
-                            v-bind="props"
-                            @click=addAssociatedLayer(item.title) 
-                        >
                             
-                        </v-list-item>
-                    </template>
-                </v-autocomplete>
-            </v-col>
-        </v-row>
-    </v-container>
+                            <template v-slot:item="{ props, item }">
+                            
+                                <v-list-item
+                                    prepend-avatar= 'polygon.png'
+                                    v-bind="props"
+                                    @click=addAssociatedLayer(item.title) 
+                                >
+                                    
+                                </v-list-item>
+                            </template>
+                        </v-autocomplete>
+                    </v-col>
+                </v-row>
+            </v-container>
+        </div>
+        
     <v-container v-if="addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle=='Simple'">
         <v-divider  class="mt-0"></v-divider>
             <div class="text-body-2 font-weight-bold mb-1" style="text-align: left;">{{ $t('cartography.polygon.fill.fill') }}</div>
@@ -221,7 +223,140 @@
         </div>
         
     </v-container>
-    <v-container v-if="addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle=='Simple' || addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle=='Categorized'">
+    <v-container v-if="addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle=='Graduated'">
+        <v-divider class="mt-0"></v-divider>
+        
+        <v-row no-gutters class="text-body-2 font-weight-bold mb-1" style="text-align: left">
+            <v-col cols="12" sm="4">
+                <p class="text-body-2 font-weight-bold mb-1">{{ $t('cartography.polygon.categorized.category') }}</p>
+            </v-col>
+        </v-row>
+
+        <v-row no-gutters style="text-align: left;" class="align-center">
+            <v-col cols="12" sm="4" class="mt-3">
+                <div class="v-label">{{ $t('cartography.polygon.categorized.value') }}</div>
+            </v-col>
+            <v-col cols="12" sm="8">
+                <v-select
+                    label="Select"
+                    :items="addedPolygonLayersStyles[polygonLayerSpecification.name].columnNames"
+                    v-model="addedPolygonLayersStyles[polygonLayerSpecification.name].selectedGraduatedColumn"
+                    @update:modelValue="classifyLayer()"
+                    density="compact"
+                    variant="solo"
+                    hide-details
+                    prepend-avatar="point.png"
+                ></v-select>
+            </v-col>
+        </v-row>
+
+        <v-row 
+           no-gutters style="text-align: left;" class="align-center mt-3"
+            v-if="Array.isArray(addedPolygonLayersStyles[polygonLayerSpecification.name]['graduatedStyle']['fill-color'])"
+        >
+            <!-- Empty column to match the 'Value' label width -->
+            <v-col cols="12" sm="2">
+                <div class="v-label">palette</div>
+            </v-col>
+            
+            <v-col cols="12" sm="10">
+                <v-menu :close-on-content-click="true" location="bottom">
+                    <!-- Activator = the current legend -->
+                    <template v-slot:activator="{ props }">
+                   <div
+                        v-bind="props"
+                        style="
+                        display: flex;
+                        flex-wrap: nowrap;
+                        align-items: flex-start;
+                        justify-content: flex-end;   /* ← forces the whole strip to the right */
+                        gap: 0;
+                        width: 100%;                 /* important so flex-end has space to work */
+                        overflow-x: auto;
+                        cursor: pointer;
+                        "
+                    >
+                        <div
+                        v-for="(interval, idx) in addedPolygonLayersStyles[polygonLayerSpecification.name].graduatedIntervals.intervals"
+                        :key="idx"
+                        style="
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            min-width: 52px;
+                        "
+                        >
+                        <!-- color bar -->
+                        <span
+                            :style="{
+                            backgroundColor: (() => {
+                                const arr = addedPolygonLayersStyles[polygonLayerSpecification.name]
+                                            .graduatedStyle['fill-color'];
+                                const colors = arr.filter((item, j) => !Array.isArray(item) && j > 1);
+                                return colors[idx];
+                            })(),
+                            width: '100%',
+                            height: '12px',
+                            display: 'block'
+                            }"
+                        ></span>
+
+                        <!-- range label -->
+                        <span
+                            style="
+                            font-size: 10px;
+                            line-height: 1.2;
+                            margin-top: 3px;
+                            text-align: center;
+                            white-space: nowrap;
+                            "
+                        >
+                            {{
+                            (() => {
+                                const gi = addedPolygonLayersStyles[polygonLayerSpecification.name].graduatedIntervals;
+                                const from = idx === 0 ? gi.minMax[0] : gi.intervals[idx - 1];
+                                const to   = gi.intervals[idx];
+                                return `${from}–${to}`;
+                            })()
+                            }}
+                        </span>
+                        </div>
+                    </div>
+                    </template>
+
+                    <!-- Palette picker (same as your example) -->
+                    <v-list style="max-height: 300px; overflow-y: auto;" density="compact">
+                        <v-list-item
+                            style="min-height: 28px; padding: 2px 12px;"
+                            v-for="([, item], i) in Object.entries(colorbrewer.default).filter(([key]) => key !== 'schemeGroups')"
+                            :key="i"
+                        >
+                            <div
+                            @click="assignColorPalette(
+                                item[5],
+                                polygonLayerSpecification.name
+                            )"
+                            style="cursor: pointer; padding: 4px 0;"
+                            >
+                            <span
+                                v-for="(colorItem, j) in item[5]"
+                                :key="j"
+                                :style="{
+                                backgroundColor: colorItem,
+                                width: '52px',
+                                height: '15px',
+                                display: 'inline-block',
+                                margin: '0px'
+                                }"
+                            ></span>
+                            </div>
+                        </v-list-item>
+                    </v-list>
+                </v-menu>
+            </v-col>
+        </v-row>
+    </v-container>
+    <v-container v-if="(addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle=='Simple' || addedPolygonLayersStyles[polygonLayerSpecification.name].selectedPolygonStyle=='Categorized') && addedPolygonLayersStyles[polygonLayerSpecification.name]['columnNames']">
         <v-divider  class="mt-0"></v-divider>
        
             <v-row no-gutters class="text-body-2 font-weight-bold mb-1" style="text-align: left">
@@ -346,7 +481,7 @@
         </v-row>
        
             
-    </v-container>
+</v-container>
    
  </v-card>
 </template>
@@ -356,15 +491,18 @@
 import { ref, defineEmits } from "vue"
 import { storeToRefs } from 'pinia'
 import { usePolygonStyleStore } from '../stores/polygonStyle'
-const polygonStyleStore = usePolygonStyleStore()
 import { useLayerStyleStore } from '../stores/layerStyle'
 //import { useCartographyStore } from '../stores/cartography'
 import {
-    getLayerColumnNames, getDistinctValuesPerColumnNameFromDB
+    getLayerColumnNames, getDistinctValuesPerColumnNameFromDB, classification
 } from "../services/backend.calls";
 import * as colorbrewer from 'colorbrewer';
 import { useProgressStore } from '@/stores/progress'
 import { useAlertStore } from '@/stores/alert'
+import { useaddedDatasetsStore } from '../stores/addedDatasets'
+const addedDatasetsStore = useaddedDatasetsStore()
+const polygonStyleStore = usePolygonStyleStore()
+
 const alertStore = useAlertStore()
 const progressStore = useProgressStore()
 
@@ -469,89 +607,198 @@ const changeLineCap = ()=>{
 }
 
 
-/*const deactivateCartographyUI=()=>{
-    catographyUIVisibility.value=false
-}*/
-const addAssociatedLayer = async (item)=>{
-    if (item==="Categorized"){
-        if(!addedPolygonLayersStyles.value[polygonLayerSpecification.value.name].columnNames){
-            const columnNames =  await getLayerColumnNames(polygonLayerSpecification.value.name)
-            polygonStyleStore.addLayerColumnNames(polygonLayerSpecification.value.name, columnNames)
+
+const addAssociatedLayer = async (item) => {
+
+
+    const layerName = polygonLayerSpecification.value.name
+
+    const externalLayer =
+        addedDatasetsStore.addedExternallayers[layerName]
+
+    if (item === "Categorized" || item === "Graduated") {
+
+        if (!addedPolygonLayersStyles.value[layerName].columnNames) {
+
+            let columnNames
+
+            // ---------------------------------------------
+            // Uploaded GeoJSON
+            // ---------------------------------------------
+            if (externalLayer?.data?.features?.length) {
+
+                const properties = externalLayer.data.features[0].properties
+
+                columnNames = Object.keys(properties)
+
+            }
+
+            // ---------------------------------------------
+            // PostGIS
+            // ---------------------------------------------
+            else {
+
+                columnNames =
+                    await getLayerColumnNames(layerName)
+            }
+
+            polygonStyleStore.addLayerColumnNames(
+                layerName,
+                columnNames
+            )
         }
-        emit(
+        if (item === "Categorized") {
+           emit(
             "setLayerPintProperty",
-            polygonLayerSpecification.value.name,
-            'fill-color',
-            addedPolygonLayersStyles.value[polygonLayerSpecification.value.name]['categorizedStyle']['fill-color']
+            layerName,
+            "fill-color",
+            addedPolygonLayersStyles.value[layerName]['categorizedStyle']['fill-color']
         )
+        } else if (item === "Graduated") {
+            emit(
+                "setLayerPintProperty",
+                layerName,
+                "fill-color",
+                addedPolygonLayersStyles.value[layerName]['graduatedStyle']['fill-color']
+            )
+        }
+        
     }
-    else if(item==="Simple"){
+
+    else if (item === "Simple") {
+
         emit(
             "setLayerPintProperty",
-            polygonLayerSpecification.value.name,
-            'fill-color',
-            addedPolygonLayersStyles.value[polygonLayerSpecification.value.name]['fill-color']
+            layerName,
+            "fill-color",
+            addedPolygonLayersStyles.value[layerName]['fill-color']
         )
+
         emit(
             "setLayerPintProperty",
-            polygonLayerSpecification.value.name,
-            'fill-opacity',
-            addedPolygonLayersStyles.value[polygonLayerSpecification.value.name]['fill-opacity']
+            layerName,
+            "fill-opacity",
+            addedPolygonLayersStyles.value[layerName]['fill-opacity']
         )
+
         emit(
             "setLayerPintProperty",
-            polygonLayerSpecification.value.name,
-            'fill-outline-color',
-            addedPolygonLayersStyles.value[polygonLayerSpecification.value.name]['fill-outline-color']
+            layerName,
+            "fill-outline-color",
+            addedPolygonLayersStyles.value[layerName]['fill-outline-color']
         )
     }
 }
 
-const categorizeLayer = async ()=>{
+const categorizeLayer = async () => {
+
     progressStore.setProgressBar({
         text: "Kategorisierung",
         progress: true
     })
-    const distinctValues =  await getDistinctValuesPerColumnNameFromDB(
-        {
-            columnName: addedPolygonLayersStyles.value[polygonLayerSpecification.value.name].selectedCategoryColumn,
-            tableName: polygonLayerSpecification.value.name
-        }
-    )
-    if(Array.isArray(distinctValues)){
 
-        const numQuantiles = distinctValues.length;
-        const colorScheme = colorbrewer.default.Spectral[numQuantiles] || colorbrewer.default.Spectral[6]; // Fallback to 6 colors if too many or too few
+    const layerName = polygonLayerSpecification.value.name
 
-        // Step 3: Build the match expression dynamically
-        const matchExpression = ['match', ['get',  addedPolygonLayersStyles.value[polygonLayerSpecification.value.name].selectedCategoryColumn]];
+    const selectedColumn =
+        addedPolygonLayersStyles.value[layerName]
+            .selectedCategoryColumn
+
+    const externalLayer =
+        addedDatasetsStore.addedExternallayers[layerName]
+
+    let distinctValues
+
+    // --------------------------------------------------
+    // Uploaded GeoJSON
+    // --------------------------------------------------
+
+    if (externalLayer?.data?.features?.length) {
+
+        distinctValues = [
+            ...new Set(
+                externalLayer.data.features
+                    .map(feature =>
+                        feature.properties?.[selectedColumn]
+                    )
+                    .filter(value =>
+                        value !== null &&
+                        value !== undefined &&
+                        value !== ''
+                    )
+            )
+        ]
+        
+        polygonStyleStore.assignCategorizedIntervals(
+            layerName,
+            distinctValues
+        )
+
+    }
+
+    // --------------------------------------------------
+    // PostGIS
+    // --------------------------------------------------
+
+    else {
+
+        distinctValues =
+            await getDistinctValuesPerColumnNameFromDB({
+                columnName: selectedColumn,
+                tableName: layerName
+            })
+    }
+
+    // --------------------------------------------------
+    // Create categorized style
+    // --------------------------------------------------
+
+    if (Array.isArray(distinctValues)) {
+
+        const numCategories = distinctValues.length
+
+        const colorScheme =
+            colorbrewer.default.Spectral[numCategories] ||
+            colorbrewer.default.Spectral[6]
+
+        const matchExpression = [
+            'match',
+            ['get', selectedColumn]
+        ]
 
         distinctValues.forEach((value, index) => {
-            if (value !== null) {
-            matchExpression.push(value, colorScheme[index % colorScheme.length]);
-            }
-        });
 
-        // Default color if no match is found
-        matchExpression.push('white');
+            matchExpression.push(
+                value,
+                colorScheme[index % colorScheme.length]
+            )
+
+        })
+
+        // Default color
+        matchExpression.push('white')
+
         emit(
             "setLayerPintProperty",
-            polygonLayerSpecification.value.name,
+            layerName,
             'fill-color',
             matchExpression
         )
-        
-        polygonStyleStore.addCategorizedStyle(polygonLayerSpecification.value.name,matchExpression)
-    }
-    else {
+
+        polygonStyleStore.addCategorizedStyle(
+            layerName,
+            matchExpression
+        )
+
+    } else {
+
         alertStore.setAlert({
             text: distinctValues,
             timeout: 3000
         })
-
     }
+
     progressStore.setProgressBar({
-            progress: false
+        progress: false
     })
 }
 
@@ -565,6 +812,114 @@ const changeCategoryColorInstance = ()=>{
     )
 }
 
+const classifyLayer = async () => {
+    const layerName = polygonLayerSpecification.value.name
+
+    const selectedColumn =
+        addedPolygonLayersStyles.value[layerName]
+            .selectedGraduatedColumn
+
+    const features =
+        addedDatasetsStore.addedExternallayers[layerName]
+            ?.data?.features || []
+
+    const data = features
+        .map(feature => feature.properties?.[selectedColumn])
+        .filter(value =>
+            value !== null &&
+            value !== undefined &&
+            value !== ''
+        )
+
+    if (!data.length) return
+
+    const classificationResult =
+        await classification(data, 'NaturalBreaks')
+
+    const colorScheme =
+        colorbrewer.default.RdPu[5]
+        
+
+    const intervals =
+        classificationResult.intervals_5_classes
+
+    polygonStyleStore.assignGraduatedIntervals(
+        layerName,
+        intervals
+    )
+
+    const expression = [
+        'case',
+
+        // Class 1
+        [
+            '<=',
+            ['get', selectedColumn],
+            intervals.intervals[0]
+        ],
+        colorScheme[0],
+
+        // Class 2
+        [
+            '<=',
+            ['get', selectedColumn],
+            intervals.intervals[1]
+        ],
+        colorScheme[1],
+
+        // Class 3
+        [
+            '<=',
+            ['get', selectedColumn],
+            intervals.intervals[2]
+        ],
+        colorScheme[2],
+
+        // Class 4
+        [
+            '<=',
+            ['get', selectedColumn],
+            intervals.intervals[3]
+        ],
+        colorScheme[3],
+
+        // Class 5
+        colorScheme[4]
+    ]
+
+
+    emit(
+        'setLayerPintProperty',
+        layerName,
+        'fill-color',
+        expression
+    )
+    polygonStyleStore.addGraduatedStyle(
+            layerName,
+            expression
+        )
+
+}
+
+const assignColorPalette = (palette, layerName) => {
+
+  const style = addedPolygonLayersStyles.value[layerName].graduatedStyle['fill-color'];
+
+  let colorIdx = 0;
+  for (let i = 0; i < style.length; i++) {
+    if (!Array.isArray(style[i]) && typeof style[i] === 'string' && i > 1) {
+      style[i] = palette[colorIdx++];
+    }
+  }
+
+  addedPolygonLayersStyles.value[layerName].graduatedStyle['fill-color'] = [...style];
+  emit(
+        'setLayerPintProperty',
+        layerName,
+        'fill-color',
+        style
+    )
+}
 </script>
 
 <style scoped>

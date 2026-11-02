@@ -100,7 +100,7 @@
         </v-card>
        
 
-        <div style="background-color:transparent; height: 310px; max-height: 310px;">
+        <div id="tour-custom-indicator-ui" style="background-color:transparent; height: 310px; max-height: 310px;">
         
             <span style="font-size: 1rem; font-weight: 500;" class="ml-3 d-block my-1">
                 {{ filteredItems?.length + ' ' + $t('dataset-filter.results') }}
@@ -134,7 +134,18 @@
                         
                         <template v-slot:prepend>
                             <v-avatar>
-                                <v-img 
+                                <IconCirclePlus
+                                    v-if="getIcon(metadata.dct_title, metadata.dct_title, metadata.geometry_type, metadata.dcatde_politicalgeocodingleveluri) === 'icons/plus.svg'"
+                                    :size="40"
+                                    style="cursor: pointer;"
+                                />
+                                <IconCircleMinus
+                                    v-else-if="getIcon(metadata.dct_title, metadata.dct_title, metadata.geometry_type, metadata.dcatde_politicalgeocodingleveluri) === 'icons/minus.svg'"
+                                    :size="40"
+                                    style="cursor: pointer;"
+                                />
+                                <v-img
+                                    v-else
                                     :src="getIcon(metadata.dct_title, metadata.dct_title, metadata.geometry_type, metadata.dcatde_politicalgeocodingleveluri)"
                                     max-height="40"
                                     max-width="40"
@@ -169,29 +180,56 @@
             </v-virtual-scroll>
         </div>
        <v-divider class=" mt-1 mb-0"></v-divider>
-        <v-container fluid >
-            <v-textarea
-                style="width: 100%; margin-top: 0;"
-                :label="$t('custom-indicator.formula')"
-                :model-value="formula? formula: ''"
-                rows="2"
-                id="formulatext"
-                hide-details
-            >
-           
-        </v-textarea>
-        </v-container>
-        <div style="float:left; margin-left: 15px; margin-bottom:10px; margin-top:10px">
-            <v-btn 
-                :disabled= "addedIndicator?.['indicator0'] ? false: true" 
-                size="small" 
-                color="green" 
-                @click="calculate()"
-                prepend-icon="mdi-calculator-variant"
-            >
-            {{$t('custom-indicator.add-layer')}}
-            </v-btn>
-        </div>
+        <v-container fluid>
+    <v-textarea
+        :label="$t('custom-indicator.formula')"
+        :model-value="formula ? formula : ''"
+        rows="2"
+        id="formulatext"
+        hide-details
+    />
+
+    <v-expand-transition>
+        <v-alert
+            v-if="showFormulaHelp"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mt-3"
+        >
+            <div style="white-space: pre-line;">
+                {{ $t('custom-indicator.formula-help') }}
+            </div>
+        </v-alert>
+    </v-expand-transition>
+</v-container>
+
+<div
+    style="display:flex; align-items:center; gap:8px; margin-left:15px; margin-bottom:10px; margin-top:10px;"
+>
+
+
+    <v-btn
+        :disabled="!addedIndicator?.['indicator0']"
+        size="small"
+        color="green"
+        @click="calculate()"
+        prepend-icon="mdi-calculator-variant"
+    >
+        {{ $t('custom-indicator.add-layer') }}
+    </v-btn>
+    <v-tooltip :text="$t('custom-indicator.formula-help-title')">
+        <template #activator="{ props }">
+            <v-btn
+                v-bind="props"
+                icon="mdi-help-circle-outline"
+                size="small"
+                variant="text"
+                @click="showFormulaHelp = !showFormulaHelp"
+            />
+        </template>
+    </v-tooltip>
+</div>
         
     </div>
 </template>
@@ -202,6 +240,8 @@ import {getIndicatorData, classification, getTableMetadata} from "../services/ba
 import { useAlertStore } from '@/stores/alert'
 import { useDatasetSearchStore } from '../stores/datasetSearch'
 import { storeToRefs } from 'pinia'
+import IconCirclePlus from '@/components/icons/IconCirclePlus.vue'
+import IconCircleMinus from '@/components/icons/IconCircleMinus.vue'
 
 const alertStore = useAlertStore()
 let {  activatedDatasetSearch } = storeToRefs(useDatasetSearchStore())
@@ -216,20 +256,29 @@ let selectedDatasetSource = ref(null)
 let selectedYearIndicatorFilter = ref(null)
 let selectedDatasetType = ref(null)
 let tableMetadata = ref([])
+const showFormulaHelp = ref(false)
 
 
 onMounted(async()=>{
    
-    tableMetadataRequest()
+    await tableMetadataRequest()
 })
+const deduplicateMetadata = (items) => {
+  const seen = new Set()
+  return items.filter(item => {
+    const key = `${item.dct_title}__${item.dcatde_politicalgeocodingleveluri ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 const tableMetadataRequest = async () => {
   const response = await getTableMetadata()
-  
-  tableMetadata.value = response
+  tableMetadata.value = deduplicateMetadata(response)  // ← add this back
   tableMetadata.value.sort((a, b) =>
-        a.dct_title.localeCompare(b.dct_title, 'de', { sensitivity: 'base' })
-    );
-  // --- filter based on activatedDatasetSearch ---
+    a.dct_title.localeCompare(b.dct_title, 'de', { sensitivity: 'base' })
+  )
 }
 
 const getYear = (dateString) => {
@@ -422,8 +471,7 @@ const calculate = () => {
             });
         });
     }
-   
-    let formula = document.getElementById("formulatext").value
+    let formula = document.getElementById("formulatext")?.value
     function normalizeKennziffer(kennziffer) {
         return kennziffer.trim();
     }

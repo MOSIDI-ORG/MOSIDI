@@ -13,12 +13,17 @@
         @addStyleLayerToMap="addStyleLayerToMap" 
         @customMapStylization="customMapStylization" 
         @addTernaryLayerToMap="addTernaryLayerToMap"
+        @addLayerbyMapType="addCommuneTileLayer"
     ></DatasetUI>
-    <div v-show="filterInitiated==true && dataUiInitiated==false">
+    <div v-show="filterInitiated==true && dataUiInitiated==false" class="main-container animated-transform" :style="{ left: isMinimized ? '90px' : '382px' }">
         
-        <v-card :style="{ left: isMinimized ? '90px' : '382px' }" class="header mx-auto d-flex align-center animated-transform" width="371">
-
-            <v-card v-show="filterInitiated==true" density="compact" width="371" style="background-color: black; color: white;">
+        <v-card 
+            class="header mx-auto d-flex animated-transform" 
+            width="371"
+            id="dataset-filter-header"
+            
+        >
+            <v-card v-show="filterInitiated==true" density="compact" width="371" style="background-color: var(--color-background, black); color: white;">
                 <div class="d-flex align-center" style="padding: 8px;">
                     <span style="font-size: 1.25rem; font-weight: 500;" class="ml-2">{{$t('dataset-filter.title')}}</span>
                     <v-spacer></v-spacer>
@@ -31,123 +36,120 @@
                     ></v-img>
                 </div>
 
-                <div style="padding: 8px;">
-                    <v-text-field
-                        :label="$t('dataset-filter.search')"
-                        prepend-inner-icon="mdi-magnify"
-                        class="expanding-search"
-                        filled
-                        outlined
-                        density="compact"
-                        clearable
-                        dense
-                        single-line
-                        hide-details
-                        v-model="layerSearchText"
-                    >
-                    </v-text-field>
-                            
-                </div>
-                <div class="mb-4 ml-2 mr-2"  >
-                    <v-row no-gutters>
-                        <v-col >
-                            <v-select
-                                :items="datasetTypes"
-                                :item-title="'alias'"
-                                :item-value="'name'"
-                                :label="$t('dataset-filter.filter-label.type')"
-                                dense
-                                outlined
-                                density="compact"
-                                single-line
-                                hide-details
-                                rounded
-                                solo                
-                                v-model="selectedDatasetType"
-                            ></v-select>
-                        </v-col>
-                        <v-col>
-                            <v-select
-                                :items=dataSources
-                                item-value="value"
-                                item-title="label"
-                                :label="$t('dataset-filter.filter-label.source')"
-                                dense
-                                outlined
-                                single-line
-                                density="compact"
-                                hide-details
-                                rounded
-                                solo 
-                                v-model="selectedDatasetSource"
-                            >
-                               
-                            </v-select>
-                        </v-col>
+                <div v-if="!isLoading[activatedDatasetSearch]">
+                    <div style="padding: 8px;">
+                        <v-text-field
+                            :label="$t('dataset-filter.search')"
+                            prepend-inner-icon="mdi-magnify"
+                            class="expanding-search"
+                            filled
+                            outlined
+                            density="compact"
+                            clearable
+                            dense
+                            single-line
+                            hide-details
+                            v-model="layerSearchText"
+                        >
+                        </v-text-field>
+
+                    </div>
+                    <div v-show="activatedDatasetSearch != DatasetTypes.SensorThings" class="mb-4 ml-2 mr-2"  >
+                        <v-row no-gutters>
                         
-                       
-                    </v-row>
-                    <v-row no-gutters>
-                        <v-col>
-                            <v-select
-                                :items=geometryTypes
-                                item-value="value"
-                                item-title="label"
-                                :label="$t('dataset-filter.filter-label.geometry')"
-                                dense
-                                outlined
-                                single-line
-                                hide-details
-                                rounded
-                                 density="compact"
-                                solo 
-                                v-model="selectedGeometryTypee"
-                            >
-                            
-                        </v-select>
-                        </v-col>
-                        <v-col>
-                            <v-select
-                                :items=availableYearsForIndicatorFilter
-                                item-value="value"
-                                item-title="label"
-                                :label="$t('dataset-filter.filter-label.time')"
-                                dense
-                                outlined
-                                single-line
-                                hide-details
-                                rounded
-                                 density="compact"
-                                solo 
-                                v-model="selectedYearIndicatorFilter"
-                            >
-                                
+                            <v-col>
+                                <v-select
+                                    :items="datasetCategories"
+                                    :item-title="'label'"
+                                    :item-value="'value'"
+                                    :label="$t('dataset-filter.filter-label.category')"
+                                    dense
+                                    outlined
+                                    density="compact"
+                                    single-line
+                                    hide-details
+                                    rounded
+                                    solo                
+                                    v-model="selectedDatasetCategory"
+                                ></v-select>
+                            </v-col>
+                            <v-col>
+                                <v-select
+                                    :items=dataSources
+                                    item-value="value"
+                                    item-title="label"
+                                    :label="$t('dataset-filter.filter-label.source')"
+                                    dense
+                                    outlined
+                                    single-line
+                                    density="compact"
+                                    hide-details
+                                    rounded
+                                    solo 
+                                    v-model="selectedDatasetSource"
+                                >
+
+                                </v-select>
+                            </v-col>
+
+                        
+                        </v-row>
+                        <v-row no-gutters>
+                            <v-col>
+                                <v-select
+                                    :items=geometryTypes
+                                    item-value="value"
+                                    item-title="label"
+                                    :label="$t('dataset-filter.filter-label.geometry')"
+                                    dense
+                                    outlined
+                                    single-line
+                                    hide-details
+                                    rounded
+                                     density="compact"
+                                    solo 
+                                    v-model="selectedGeometryTypee"
+                                >
+
                             </v-select>
-                        </v-col>
-                    </v-row>
+                            </v-col>
+                            <v-col>
+                                <v-select
+                                    :items=availableYearsForIndicatorFilter
+                                    item-value="value"
+                                    item-title="label"
+                                    :label="$t('dataset-filter.filter-label.time')"
+                                    dense
+                                    outlined
+                                    single-line
+                                    hide-details
+                                    rounded
+                                     density="compact"
+                                    solo 
+                                    v-model="selectedYearIndicatorFilter"
+                                >
+
+                                </v-select>
+                            </v-col>
+                        </v-row>
+                    </div>
+                </div>
+                <div v-if="isLoading[activatedDatasetSearch]" class="d-flex align-center justify-center" style="height:50%;">
+                    <div class="d-flex align-center">
+                        <v-progress-circular indeterminate color="white" size="24" class="mr-3" />
+                        <span>Loading datasets...</span>
+                    </div>
                 </div>
             </v-card>
-        
-
-        </v-card>
-        <v-card
-            v-if="isLoading"
-            :style="{ left: isMinimized ? '90px' : '382px' }"
-            class="header mx-auto d-flex align-center justify-center animated-transform"
-            width="371"
-            style="background-color: black; color: white; padding: 16px;"
-        >
-            <v-progress-circular indeterminate color="white" size="24" class="mr-3" />
-            <span>Loading datasets...</span>
         </v-card>
         <v-card 
-            :style="{ left: isMinimized ? '90px' : '382px' }" 
             v-show="filterInitiated==true" 
-            class="dataset-filter-ui mx-auto text-left animated-transform"  
+            height="calc(100% - 230px)"
+            class="dataset-filter-ui mx-auto text-left animated-transform d-flex flex-column"  
             width="371"
             >
 
-            <div :style="{ height: activatedDatasetSearch === 'indicator' ? '81%' : '100%' }" class="ml-1 mr-1">
+            <div id="dataset-filter-body"  :style="{ height: activatedDatasetSearch === 'indicator' ? '81%' : '100%' }" class="ml-1 mr-1">
                 <span style="font-size: 1rem; font-weight: 500;" class="ml-2">
                 {{ filteredItems?.length + ' ' + $t('dataset-filter.results') }}
                 </span>
@@ -156,7 +158,7 @@
                     :items="filteredItems"
                     :item-height="88"
                     height="calc(100% - 30px)"
-                    style="background-color: transparent;"
+                    style="background-color: transparent; flex: 1"
                 >
                 <template v-slot:default="{ item, index }">
                     <v-list-item
@@ -179,6 +181,11 @@
 
                     <template v-slot:prepend>
                         <v-avatar>
+                        <IconCirclePlus
+                            v-if="getIcon(item.dct_title, index, item.geometry_type, item.dcatde_politicalgeocodingleveluri) === 'icons/plus.svg'"
+                            :size="40"
+                            style="cursor: pointer;"
+                        />
                         <v-img 
                             :src="getIcon(item.dct_title, index, item.geometry_type, item.dcatde_politicalgeocodingleveluri)"
                             max-height="40"
@@ -196,7 +203,7 @@
                         icon 
                         @click.stop="showLayerMetadata(item.dct_title, item.dcatde_politicalgeocodingleveluri), customIndicatorUI = false"
                         >
-                        <img src="icons/information.svg" alt="Information Icon" width="18" height="18" />
+                        <IconInformation :size="18" />
                         </v-btn> 
                     </template>
                     </v-list-item>
@@ -211,21 +218,19 @@
                 :title="$t('dataset-filter.custom.title')"
                 v-if="activatedDatasetSearch === 'indicator'"
                 @click="customIndicatorUI = true, metadataUI = false"  
+                id="custom-indicator-btn"
             >
                 <template v-slot:prepend>
                 <v-avatar style="cursor: pointer;">
-                    <v-img 
-                    src="icons/calculate.svg" 
-                    
-                    />
+                    <IconCircleCalculate :size="40" />
                 </v-avatar>
                 </template>
             </v-list-item>
             </v-card>
         
     </div>
-    <v-card :style="{ left: isMinimized ? '461px' : '753px' }" v-show="filterInitiated==true && customIndicatorUI==true" class="custom-formula-ui mx-auto text-left animated-metadata-transform"  width="371">
-        <v-card  density="compact" width="371" style="background-color: black; color: white;position: sticky; top: 0; z-index: 100;">
+    <v-card id="custom-indicator-ui-tour" :style="{ left: isMinimized ? '461px' : '753px' }" v-show="filterInitiated==true && customIndicatorUI==true" class="custom-formula-ui mx-auto text-left animated-metadata-transform"  width="371">
+        <v-card  density="compact" width="371" style="background-color: var(--color-background, black); color: white;position: sticky; top: 0; z-index: 100;">
             <div class="d-flex align-center" style="padding: 8px;">
                 <span style="font-size: 1.25rem; font-weight: 500;" class="ml-2">
                     {{ $t('dataset-filter.custom.header') }}
@@ -252,13 +257,21 @@
                 v-if="customIndicatorUI==true"
         ></CustomIndicatorUI>
     </v-card>
-    <v-card :style="{ left: isMinimized ? '461px' : '753px' }" v-show="filterInitiated==true && metadataUI==true" class="dataset-metadata-ui mx-auto text-left animated-metadata-transform"  width="371">
-        <v-card  density="compact" width="371" style="background-color: black; color: white;position: sticky; top: 0; z-index: 100;">
+    <v-card 
+        :style="cardLeftPosition"
+        v-show="(metadataUI || dialog)" 
+        class="dataset-metadata-ui mx-auto text-left animated-metadata-transform"  width="371"
+    >
+        <v-card  density="compact" width="371" style="background-color: var(--color-background, black); color: white;position: sticky; top: 0; z-index: 100;">
             <div class="d-flex align-center" style="padding: 8px;">
                 <span style="font-size: 1.25rem; font-weight: 500;" class="ml-2">{{ $t('dataset-filter.metadata.title') }}
                    
                         
-                    {{ selectedLayerName?.length> 15 ? selectedLayerName.substring(0,15) + '...': selectedLayerName }}
+                   {{
+                    (metadataUI ? selectedLayerName : tablename)?.length > 15
+                        ? (metadataUI ? selectedLayerName : tablename).substring(0, 15) + '...'
+                        : (metadataUI ? selectedLayerName : tablename)
+                    }}
                 </span>
                 <v-spacer></v-spacer>
                 <v-img 
@@ -266,16 +279,16 @@
                     max-height="40"
                     max-width="40"
                     style="cursor: pointer;"
-                    @click="metadataUI=false"
+                    @click="metadataUI=false; dialog = false"
                 ></v-img>
             </div>
             
                 
         </v-card>
-        <MetadataUI
-            :metadata="selectedLayerMetadata"
-            :layer-name="selectedLayerName"
-            v-if="metadataUI==true"
+       <MetadataUI
+            :metadata="metadataUI ? selectedLayerMetadata : metadataa"
+            :layer-name="metadataUI ? selectedLayerName : tablename"
+            v-if="dialog || metadataUI"
         />
     </v-card>
 </div>
@@ -283,10 +296,11 @@
 </template>
 
 <script setup>
-import { onMounted, ref, computed, defineEmits, watch, nextTick } from 'vue';
+import { onMounted, ref, computed, defineEmits, watch, nextTick, onUnmounted } from 'vue';
 import {getTableMetadata, getIndicatorData, classification, externalLayerFromDB} from "../services/backend.calls";
+import { getObservedProperties } from '@/services/frost.service';
 import { useDatasetSearchStore } from '../stores/datasetSearch'
-//import { useMetadataDialogStore } from '../stores/metadataDialog'
+import { useMetadataDialogStore } from '../stores/metadataDialog'
 import { useaddedDatasetsStore } from '../stores/addedDatasets'
 import { useLineStyleStore } from '../stores/lineStyle'
 import { useAlertStore } from '@/stores/alert'
@@ -301,24 +315,27 @@ import { usePointStyleStore } from '../stores/pointStyle'
 import { usePolygonStyleStore } from '../stores/polygonStyle'
 import { useIndicatorStore } from '@/stores/indicator'
 import { createHistogram } from '../utils/histogram';
+import { DatasetTypes } from '@/utils/datasetTypes';
 import { useMenuStore } from '../stores/menu'
 import CustomIndicatorUI from "@/components/CustomIndicatorUI.vue";
 //import { isValidURL } from '../utils/isValidURL';
-import { externalLayers } from '../assets/externalLayers'; 
+import { externalLayers } from '../assets/externalLayers';
+import IconCirclePlus from '@/components/icons/IconCirclePlus.vue';
+import IconCircleCalculate from '@/components/icons/IconCircleCalculate.vue';
+import IconInformation from '@/components/icons/IconInformation.vue'; 
 import { useIndicatorDeepLink } from "@/utils/useIndicatorDeepLink"
-
+import { convertToMetadata } from '@/utils/MetadataConverter';
 
 let { isMinimized } = storeToRefs(useMenuStore())
-const emit = defineEmits(["updateDeckglLayer","addDeckglLayer","addStyleExpressionByYear","addLayerToMap", "toggleLayerVisibility",  "addCoverageLayerToMap", "toggleCoverageLayerVisibility", "fitBoundsToBBOX", "removeLayerFromMap", "setLayerPintProperty", "setLayerLayoutProperty", "addStyleLayerToMap", "addExternaWMSLayerToMap","addTernaryLayerToMap"]);
+const emit = defineEmits(["updateDeckglLayer","addDeckglLayer","addStyleExpressionByYear","addLayerToMap", "toggleLayerVisibility",  "addCoverageLayerToMap", "toggleCoverageLayerVisibility", "fitBoundsToBBOX", "removeLayerFromMap", "setLayerPintProperty", "setLayerLayoutProperty", "addStyleLayerToMap", "addExternaWMSLayerToMap","addTernaryLayerToMap", "addSensorThingsLayerToMap"]);
 
-let {  filterInitiated, dataUiInitiated, activatedDatasetSearch } = storeToRefs(useDatasetSearchStore())
-
+let { filterInitiated, dataUiInitiated, activatedDatasetSearch } = storeToRefs(useDatasetSearchStore())
 
 let externalWMSLayers = ref([])
 let { circleStyleParams } = storeToRefs(usePointStyleStore())
 let { polygonStyleParams } = storeToRefs(usePolygonStyleStore())
 let {  lineStyleParams } = storeToRefs(useLineStyleStore())
-//const { metadataa, tablename } = storeToRefs(useMetadataDialogStore())
+const { metadataa, tablename, dialog } = storeToRefs(useMetadataDialogStore())
 
 
 let layerType = ref(null)
@@ -351,6 +368,7 @@ let hoveredItem = ref(null)
 let tableMetadata = ref([])
 let layerSearchText= ref("")
 let selectedDatasetType = ref(null)
+let selectedDatasetCategory = ref(null)
 
 
 
@@ -361,23 +379,116 @@ let selectedDatasetSource = ref(null)
 let selectedLayerMetadata = ref(null)
 let selectedLayerName= ref(null)
 let selectedYearIndicatorFilter = ref(null)
-let isLoading = ref(true)
+let isLoading = ref({
+    indicator: true,
+    geodata: true,
+    SensorThings: true
+})
 //let availableYearsForIndicatorFilter =ref(null)
 
-onMounted(async()=>{
-    //tableMetadataRequest()
-    //getExternalWMSLayers()
-    const deepLink = useIndicatorDeepLink(addLayerToMap)
+function handleTourAddLayer(event) {
+  const { title, geometryType, geocodingLevel } = event.detail
+  addLayerToMap(title, geometryType, geocodingLevel)
+}
+function handleTourAddCustomLayer(event) {
+   
+  const { mode } = event.detail
+    if (mode==true){
+       customIndicatorUI.value=true
+    }
+    else if (mode==false){
+       customIndicatorUI.value=false
+    }
+}
+onMounted(async () => {
+    const deepLink = useIndicatorDeepLink(addLayerToMap);
 
+    // 1. Await both metadata and external WMS API requests so tableMetadata.value is populated
     await Promise.all([
-    tableMetadataRequest(),
-    getExternalWMSLayers()
-  ])
-    await nextTick()
-    deepLink.attach()
-    isLoading.value = false 
+        doTableMetadatRequest(),
+        doExternalWMSLayersRequest()
+    ]);
 
+    // 2. Wait for DOM updates
+    await nextTick();
+
+    // 3. Attach and execute the deeplink now that tableMetadata is ready
+    deepLink.attach();
+
+    // 4. Trigger remaining background API requests
+    observedPropertiesRequest()
+        .then(() => {
+            isLoading.value.SensorThings = false;
+        })
+        .catch(err => console.log(err));
+    
+    window.addEventListener('tour:add-layer', handleTourAddLayer)
+    window.addEventListener('tour:open-custom-indicator-ui', handleTourAddCustomLayer)
+});
+onUnmounted(() => {
+  window.removeEventListener('tour:add-layer', handleTourAddLayer)
+  window.removeEventListener('tour:open-custom-indicator-ui', handleTourAddCustomLayer)
 })
+
+const doTableMetadatRequest = async() => {
+    await Promise.all([
+        tableMetadataRequest()
+    ]).then(() => {
+        // Sort metadata after request is done
+        tableMetadata.value.sort((a, b) =>
+            a.dct_title.localeCompare(b.dct_title, 'de', { sensitivity: 'base' })
+        )
+
+        isLoading.value.indicator = false
+    }).catch(err => 
+        console.log(err)
+    )
+}
+
+const doExternalWMSLayersRequest = async() => {
+    await Promise.all([
+        getExternalWMSLayers()
+    ]).then(() => {
+        isLoading.value.geodata = false
+    }).catch(err =>
+        console.log(err)
+    );
+}
+
+const cardLeftPosition = computed(() => {
+  // 1. Check your most specific condition first
+  if (isMinimized.value && !filterInitiated.value) {
+    return { left: '100px' };
+  }
+
+  // 2. Check the next condition
+  if (isMinimized.value) {
+    return { left: '461px' };
+  }
+  if (dialog.value == true && filterInitiated.value ==false && dataUiInitiated.value ==false) {
+    return { left: '382px' };
+  }
+if (dialog.value == true && dataUiInitiated.value ==true) {
+    return { left: '753px' };
+  }
+
+
+  // 3. Default fallback
+  return { left: '753px' };
+});
+
+watch(dialog, (newDialogValue) => {
+  if (newDialogValue && metadataUI.value) {
+    metadataUI.value = false;
+  }
+});
+
+// 2. When metadataUI opens, close dialog
+watch(metadataUI, (newMetadataValue) => {
+  if (newMetadataValue && dialog.value) {
+    dialog.value = false;
+  }
+});
 
 // reset the selected filter when toggling the activatedDatasetSearch (geodata and indicator)
 watch(activatedDatasetSearch, () => {
@@ -385,28 +496,36 @@ watch(activatedDatasetSearch, () => {
   selectedGeometryTypee.value = null
   selectedDatasetSource.value = null
   selectedLayerMetadata.value = null
+  selectedDatasetCategory.value = null
 })
 const getYear = (dateString) => {
   if (!dateString) return '';
   return new Date(dateString).getFullYear();
 };
 const filteredItems = computed(() => {
+    const typeFilter = activatedDatasetSearch.value?.toLowerCase()
     return tableMetadata.value.filter(item => {
         const matchesSearchText = layerSearchText.value
-            ? item.dct_title.toLowerCase().includes(layerSearchText.value.toLowerCase())
+            ? item?.dct_title?.toLowerCase().includes(layerSearchText.value.toLowerCase())
             : true;
         const matchesDatasetType = selectedDatasetType.value && selectedDatasetType.value !== 'all'
             ? item.dct_type === selectedDatasetType.value
             : true;
-       const preFilterDatasetType = (() => {
+        const preFilterDatasetType = (() => {
             if (activatedDatasetSearch.value === 'indicator') {
-                return item.dct_type === 'indikator';
+                return item.dct_type === DatasetTypes.Indicator;
             } else if (activatedDatasetSearch.value === 'geodata') {
-                return item.dct_type === 'raster';
+                return item.dct_type === DatasetTypes.Raster;
+            } else if (activatedDatasetSearch.value === DatasetTypes.SensorThings) {
+                return item.dct_type === DatasetTypes.SensorThings
             } else {
                 return true; 
             }
         })();
+       // ONLY apply category filtering if we are dealing with indicators
+        const matchesDatasetCategory = (typeFilter === 'indicator' && selectedDatasetCategory.value && selectedDatasetCategory.value !== 'All')
+            ? item.dcat_ap_title === selectedDatasetCategory.value
+            : true;
         const matchesDatasetSource = selectedDatasetSource.value && selectedDatasetSource.value !== 'All'
             ? item.dct_catalog_publisher === selectedDatasetSource.value
             : true;
@@ -418,29 +537,18 @@ const filteredItems = computed(() => {
         const matchesDatasetYear = selectedYearIndicatorFilter.value && selectedYearIndicatorFilter.value !== 'All'
             ? new Date(item.dct_temporal_enddate).getFullYear() >= parseInt(selectedYearIndicatorFilter.value)
             : true;
-        return matchesSearchText && matchesDatasetType &&  preFilterDatasetType && matchesDatasetSource && matchesGeometryType && matchesDatasetYear;
+        return matchesSearchText && matchesDatasetType && preFilterDatasetType && matchesDatasetCategory && matchesDatasetSource && matchesGeometryType && matchesDatasetYear;
     });
 });
-const datasetTypes = computed(() => {
-  if (activatedDatasetSearch.value === 'indicator') {
-    return [{ alias: 'Indicator', name: 'indikator' }];
-  } else if (activatedDatasetSearch.value === 'geodata') {
-    return [{ alias: 'WMS', name: 'raster' }];
-  } else {
-    return [
-      { alias: 'Indicator', name: 'indikator' },
-      { alias: 'WMS', name: 'raster' },
-      { alias: 'All', name: 'all' },
-    ];
-  }
-});
+
+
 const getIcon = (title, index, geomType, granularity)=> {
     let layerName = title+'_'+granularity
-        if (addedDatasetsStore.addedLayers[layerName]) {
+    if (addedDatasetsStore.addedLayers[layerName]) {
         return 'icons/check.svg'; 
-      } else if (hoveredItem.value === index) {
+    } else if (hoveredItem.value === index) {
         return 'icons/plus.svg'; 
-      } else {
+    } else {
         if (geomType=='Point'){
             return 'icons/point-blue.svg';
         }
@@ -449,12 +557,17 @@ const getIcon = (title, index, geomType, granularity)=> {
         }
         else if (geomType == "MultiPolygon" || geomType == "Polygon" || geomType == "Geometry"){
             return 'icons/polygon-blue.svg';
-      }
-      else {
+        }
+        else {
             return 'icons/raster.svg';
         }
-      }
-  }
+    }
+}
+
+
+/**
+ * Hides this component on clicking close
+ */
 const toggleFilterUI = ()=>{
     datasetSearchStore.toggleFilter({
         filterInitiated : false
@@ -463,15 +576,22 @@ const toggleFilterUI = ()=>{
 }
 const tableMetadataRequest = async () => {
   const response = await getTableMetadata()
-  
-  tableMetadata.value = response
-  tableMetadata.value = [...tableMetadata.value, ...externalLayers]
-  tableMetadata.value.sort((a, b) =>
-        a.dct_title.localeCompare(b.dct_title, 'de', { sensitivity: 'base' })
-    );
-  datasetSearchStore.setTableMetadata(response)
-  // --- filter based on activatedDatasetSearch ---
+
+  tableMetadata.value.push(...deduplicateMetadata(response).sort((a, b) =>
+    a.dct_title.localeCompare(b.dct_title, 'de', { sensitivity: 'base' })
+  ));
 }
+
+const observedPropertiesRequest = async () => {
+    const response = await getObservedProperties();
+    let observedProperties = [];
+    response.forEach(item => {
+        observedProperties.push(convertToMetadata(item))
+    })
+    tableMetadata.value.push( ...observedProperties);
+    datasetSearchStore.addTableMetadata(response);
+}
+
 // reactive filtered metadata based on activatedDatasetSearch
 const filteredMeta = computed(() => {
   if (!tableMetadata.value) return []
@@ -488,6 +608,41 @@ const filteredMeta = computed(() => {
   })
 })
 
+const datasetCategories = computed(() => {
+  // 1. Safely determine the active filter type (handling strings or wrapped store objects)
+  const rawFilter = typeof activatedDatasetSearch.value === 'object' 
+    ? activatedDatasetSearch.value?.value 
+    : activatedDatasetSearch.value;
+
+  const typeFilter = rawFilter?.toLowerCase()?.trim();
+
+  // 2. If it's NOT an indicator (e.g., geodata), ONLY show the "All" option
+  if (typeFilter !== 'indicator') {
+    return [
+      { value: 'All', count: filteredMeta.value.length, label: `All (${filteredMeta.value.length})` }
+    ]
+  }
+
+  // 3. If it IS an indicator, safely calculate category counts
+  const counts = filteredMeta.value.reduce((acc, item) => {
+    // Fallback if an indicator row accidentally missing a title string
+    const key = item.dcat_ap_title ? item.dcat_ap_title.trim() : 'Uncategorized'
+    acc[key] = (acc[key] || 0) + 1
+    return acc
+  }, {})
+
+  return [
+    ...Object.entries(counts).map(([value, count]) => ({
+      value,
+      count,
+      label: `${value} (${count})`
+    }))
+    .sort((a, b) =>
+      a.value.localeCompare(b.value, 'de', { sensitivity: 'base' })
+    ),
+    { value: 'All', count: filteredMeta.value.length, label: `All (${filteredMeta.value.length})` }
+  ]
+})
 // reactive dataSources with counts
 const dataSources = computed(() => {
   const counts = filteredMeta.value.reduce((acc, item) => {
@@ -542,41 +697,45 @@ const availableYearsForIndicatorFilter = computed(() => {
 })
 
 
-
-
-const showLayerMetadata= (layerName, granularity)=>{
+const showLayerMetadata= (layerName, granularity)=> {
     
     selectedLayerMetadata.value = tableMetadata.value.find(item => item['dct_title'] === layerName && item['dcatde_politicalgeocodingleveluri']===granularity)
     selectedLayerName.value = layerName
     //metadataDialogStore.assignMetadata(selectedLayerMetadata.value,layerName)
     metadataUI.value= true
 }
-const addLayerToMap = async (layerName,geomType, granularity)=>{    
-    
-    if (geomType=='raster'){
-        let item = externalWMSLayers.value.find(item => item.dct_title === layerName)
-        addExternaWMSLayerToMap(item)
-        
+const addLayerToMap = async (layerName,geomType, granularity, mapType)=>{
+    let selectedLayerMetadata = tableMetadata?.value?.find(item => item['dct_title'] === layerName && item['dcatde_politicalgeocodingleveluri']===granularity)
+    if (geomType === 'raster') {
+        const item = externalWMSLayers.value.find(
+            item => item.dct_title === layerName
+        );
+
+        if (item) {
+            addExternaWMSLayerToMap(item);
+        }
+
+        return;
     }
-    let selectedLayerMetadata = tableMetadata.value.find(item => item['dct_title'] === layerName && item['dcatde_politicalgeocodingleveluri']===granularity)
     addedDatasetsStore.addLayer({layerName:layerName, metadata:selectedLayerMetadata})
     if (selectedLayerMetadata?.dct_type==='table'){
         toggleClickedLayer (layerName, geomType)
     }
     else if(selectedLayerMetadata?.dct_type==='indikator'){
         selectedIndicator.value = layerName
-        
+        await getIndicator(selectedIndicator.value, selectedLayerMetadata.dcatde_politicalgeocodingleveluri, mapType);
         await addCommuneTileLayer(layerName+'_'+granularity, selectedLayerMetadata.dcatde_politicalgeocodingleveluri);
         emit("removeLayerFromMap",  {layerId: "highlight", sourceId: "highlight"})
-        await getIndicator(selectedIndicator.value, selectedLayerMetadata.dcatde_politicalgeocodingleveluri);
-        for(let layer in  addedDatasetsStore.addedLayers){
-            
+        
+        /*for(let layer in  addedDatasetsStore.addedLayers){
             if (layer!=layerName){
                 toggleClickedLayer(layer, "Polygon")
             }
               
-        }
-        //addedDatasetsStore.addLayer({layerName:layerName, metadata:selectedLayerMetadata})       
+        }*/
+        //addedDatasetsStore.addLayer({layerName:layerName, metadata:selectedLayerMetadata})             
+    } else if (selectedLayerMetadata?.dct_type == DatasetTypes.SensorThings) {
+        emit("addSensorThingsLayerToMap", selectedLayerMetadata);
     }
    
 
@@ -612,15 +771,37 @@ const addExternaWMSLayerToMap=(item)=>{
 
 
 const addCommuneTileLayer = async (layerName, layerNameInDatabase) => {
-    style.value= {
-        'fill-color': '#0080ff',
-        'fill-opacity': 1,
-        'fill-outline-color': 'grey'
+    const visualizationType = indicatorStore?.indicatorArray[datasetSearchStore?.selectedDataset]?.visualizationType
+    let layernameInDatabase = layerNameInDatabase
+    if (visualizationType === "polygon") {
+
+        style.value = {
+            'fill-color': '#0080ff',
+            'fill-opacity': 1,
+            'fill-outline-color': 'grey'
+        };
+
+        layerType.value = "fill";
+        layout.value = {};
+        layernameInDatabase = layerNameInDatabase
+
+    } else if (visualizationType === "glyph") {
+        style.value = {
+            'circle-color': '#0080ff',
+            'circle-radius': 6,
+            'circle-opacity': 1,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1
+        };
+
+        layerType.value = "circle";
+        layout.value = {};
+        layernameInDatabase = layerNameInDatabase+'_centroid'
+
     }
-    layout.value = {}
-    layerType.value="fill"
+
     let layerSpecification = {
-        layerNameInDatabase: layerNameInDatabase,
+        layerNameInDatabase: layernameInDatabase,
         id: 'kommunales_gebiet_dashboard' + layerName,
         style: style,
         layout: layout,
@@ -630,7 +811,8 @@ const addCommuneTileLayer = async (layerName, layerNameInDatabase) => {
     emit("addLayerToMap", layerSpecification);
     isCommuneLayerAdded.value=true
 };
-const getIndicator = async (indicatorName, granularity) => {
+const getIndicator = async (indicatorName, granularity, mapType) => {
+    let visualizationType = mapType? mapType : 'polygon'
     progressStore.setProgressBar({
         text: `Abrufen des ${indicatorName} ...`,
         progress: true
@@ -643,13 +825,14 @@ const getIndicator = async (indicatorName, granularity) => {
         selectedYear: indocatorData.availabeYears[0][0].at(-1),
         colorPalette: colorbrewer.default.RdPu[5],
         granularity: granularity,
+        visualizationType: visualizationType,
         type: "indikator"
     })
     datasetSearchStore.setSelecteddatasetName({
-            selectedDataset: indicatorName+'_'+granularity
+        selectedDataset: indicatorName+'_'+granularity
     })
     datasetSearchStore.setSelecteddatasetType({
-            selectedDatasetType: "indikator"
+        selectedDatasetType: "indikator"
     })
     
 
@@ -718,51 +901,77 @@ const classify = async(indicatorName) => {
     })
 
 }
-const mapStylization = (indicatorName) => {
+const mapStylization =  (indicatorName) => {
     selectedYear.value = []
     indicatorStore.indicatorArray[indicatorName].forEach(innerArray => {
         innerArray.forEach(subArray => {
-        selectedYear.value.push(...subArray.filter(item => item.zeitbezug === indicatorStore.indicatorArray[indicatorName].selectedYear));
+            selectedYear.value.push(...subArray.filter(item => item.zeitbezug === indicatorStore.indicatorArray[indicatorName].selectedYear));
         });
     });
+
     ////////////////////// ** stylization ** /////////////////
-    // Build a GL expression that defines the color for every pg_tileserve (vector tile) feature
-    matchExpression = ['match', ['get', 'nationalco']];
+    // 1. Initialize two distinct match expressions
+    const colorMatchExpression = ['match', ['get', 'nationalco']];
+    const radiusMatchExpression = ['match', ['get', 'nationalco']];
+
     classification_result.value = indicatorStore.indicatorArray[indicatorName].classification_result
     selectedColorPalette.value = indicatorStore.indicatorArray[indicatorName]['colorPalette']
 
+    // Define pixel sizes for your circle radius based on classification intervals (Class 1 to Class 5)
+    const radiusSteps = [2, 3, 5, 8, 13]; 
 
     // conditions for each communale gebiete code
     for (const row of selectedYear.value) {
         const value = row['wert'];
        
         let color;
+        let radius;
 
         if (value <= classification_result.value?.intervals[0]) {
-            //color = '#feebe2'; // Class 1
-            color = selectedColorPalette.value[0]
-            //color = colorbrewer.default.selectedColorPalette.value.title
+            color = selectedColorPalette.value[0];
+            radius = radiusSteps[0];
         } else if (value <= classification_result.value?.intervals[1]) {
-            //color = '#fbb4b9'; // Class 2
-            color = selectedColorPalette.value[1]
+            color = selectedColorPalette.value[1];
+            radius = radiusSteps[1];
         } else if (value <= classification_result.value?.intervals[2]) {
-            //color = '#f768a1'; // Class 3
-            color = selectedColorPalette.value[2]
+            color = selectedColorPalette.value[2];
+            radius = radiusSteps[2];
         } else if (value <= classification_result.value?.intervals[3]) {
-            //color = '#c51b8a'; // Class 4
-            color = selectedColorPalette.value[3]
+            color = selectedColorPalette.value[3];
+            radius = radiusSteps[3];
         } else {
-            //color = '#7a0177'; // Class 5 (Default color)
-            color = selectedColorPalette.value[4]
+            color = selectedColorPalette.value[4];
+            radius = radiusSteps[4];
         }
-        matchExpression.push(row['kennziffer'].toString(), color);
+
+        // Push the identifier and the respective value to each stack
+        colorMatchExpression.push(row['kennziffer'].toString(), color);
+        radiusMatchExpression.push(row['kennziffer'].toString(), radius);
     }
 
-    // Last value is the default color, used where there is no data
-    matchExpression.push('rgba(169,169,169, 1)');
-    emit("addStyleExpressionByYear",'kommunales_gebiet_dashboard' + indicatorName , 'fill-color', matchExpression)
+    // Default values if no matching data is found
+    colorMatchExpression.push('rgba(169,169,169, 1)'); // Gray color fallback
+    radiusMatchExpression.push(2);                     // Small fallback size for missing data
+
+    const centroidLayerId = 'kommunales_gebiet_dashboard' + indicatorName;
+    const polygonLayerId = 'kommunales_gebiet_dashboard' + indicatorName;
+
+    
+
+
+    // 3. EMIT GLYPH STYLES (Circles - both color and radius)
+    if (indicatorStore.indicatorArray[indicatorName].visualizationType === "glyph") {
+        emit("addStyleExpressionByYear", centroidLayerId, 'circle-radius', radiusMatchExpression);
+        emit("addStyleExpressionByYear", centroidLayerId, 'circle-color', colorMatchExpression);
+
+    }
+    else {    
+        emit("addStyleExpressionByYear", polygonLayerId, 'fill-color', colorMatchExpression);
+
+    }
+
     indicatorStore.setColorPalette({
-            selectedColorPalette: selectedColorPalette.value
+        selectedColorPalette: selectedColorPalette.value
     })
     mapLegend(indicatorName)
 }
@@ -783,7 +992,8 @@ const addCustomLayer= (array,classes, formula, granularity)=>{
         availailableYearsForSelectedIndicator: [2024],
         selectedYear: 2024,
         colorPalette: colorbrewer.default.RdPu[5],
-        type: "custom indikator"
+        type: "custom indikator",
+        visualizationType: "polygon"
     })
     indicatorStore.setIndicatorClassificationResults({
             indicatorName: formula.value,
@@ -791,6 +1001,10 @@ const addCustomLayer= (array,classes, formula, granularity)=>{
             classification_result_3_intervals: classes,
             classificationMethod: selectedClassificationMethod.value
         })
+        datasetSearchStore.setSelecteddatasetName({
+            selectedDataset: formula.value
+        })
+    
     addCommuneTileLayer(formula.value, granularity)
     customMapStylization(array,classes, formula)
 }
@@ -864,7 +1078,6 @@ const mapLegend = (indicatorName) => {
 
 const toggleClickedLayer = (layerName, geomType) => {
     let index = tableMetadata.value.findIndex(obj => obj.name==layerName);
-   
     if (!addedDatasetsStore.addedLayers[layerName].value) {
         if (geomType == "MultiPolygon" || geomType == "Polygon" || geomType == "Geometry"){
             
@@ -905,17 +1118,31 @@ const toggleClickedLayer = (layerName, geomType) => {
             }
             layerType.value = "raster"
         }
+
+
         if (geomType=='Raster'){
             emit("addCoverageLayerToMap", layerName, layerType, style)
         }
         else {
-            let layerSpecification = {
-                layerNameInDatabase: layerName,
-                id: layerName,
-                style: style,
-                layerType: layerType,
-                sourceType: "vector_tile",
-                layout: layout
+            let layerSpecification;
+            if (addedDatasetsStore.addedLayers[layerName].dct_type == DatasetTypes.SensorThings) {
+                layerSpecification = {
+                    layerNameInDatabase: layerName,
+                    id: layerName,
+                    style: style,
+                    layerType: layerType,
+                    sourceType: "SensorThings",
+                    layout: layout
+                }
+            } else {
+                layerSpecification = {
+                    layerNameInDatabase: layerName,
+                    id: layerName,
+                    style: style,
+                    layerType: layerType,
+                    sourceType: "vector_tile",
+                    layout: layout
+                }
             }
             emit("addLayerToMap", layerSpecification);
         }
@@ -957,21 +1184,46 @@ const addDeckglLayer = (geojson, style)=>{
 const updateDeckglLayer = (geojson, style)=>{
     emit("updateDeckglLayer", geojson,  style);
 }
-const getExternalWMSLayers = async ()=>{
-    const response = await externalLayerFromDB()
-    response.forEach(newLayer => {
-        const index = externalWMSLayers.value.findIndex(l => l.id === newLayer.id);
-        if (index !== -1) {
-            // Replace existing layer
-            externalWMSLayers.value[index] = newLayer;
-        } else {
-            // Add new layer
-            externalWMSLayers.value.push(newLayer);
-        }
-    });
-     externalLayers.forEach(newLayer => {
-        externalWMSLayers.value.push(newLayer);
-    });
+
+const getExternalWMSLayers = async () => {
+  const response = await externalLayerFromDB()
+
+  // Only populate externalWMSLayers for use in addExternaWMSLayerToMap()
+  // Do NOT merge into tableMetadata — they're already there from get_table_metadata
+  response.forEach(newLayer => {
+    const index = externalWMSLayers.value.findIndex(l => l.id === newLayer.id)
+    if (index !== -1) {
+      externalWMSLayers.value[index] = newLayer
+    } else {
+      externalWMSLayers.value.push(newLayer)
+    }
+  })
+
+  // Static externalLayers: add to externalWMSLayers lookup AND tableMetadata
+  // only if not already present from the DB
+  externalLayers.forEach(newLayer => {
+    const alreadyExists = externalWMSLayers.value.some(l => l.dct_title === newLayer.dct_title)
+    if (!alreadyExists) {
+      externalWMSLayers.value.push(newLayer)
+      tableMetadata.value.push(newLayer)  // only truly new static layers go in
+    }
+  })
+
+  tableMetadata.value = deduplicateMetadata(tableMetadata.value)
+    .sort((a, b) => a.dct_title.localeCompare(b.dct_title, 'de', { sensitivity: 'base' }))
+
+  datasetSearchStore.setTableMetadata(tableMetadata.value)
+}
+const deduplicateMetadata = (items) => {
+  const seen = new Set()
+  return items.filter(item => {
+    const key = item.dcatde_politicalgeocodingleveluri
+      ? `${item.dct_title}__${item.dcatde_politicalgeocodingleveluri}`  // indicators
+      : `${item.dct_title}`                                              // WMS — title alone is enough
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 const addTernaryLayerToMap = (data)=>{
     emit("addTernaryLayerToMap", data)
@@ -979,14 +1231,18 @@ const addTernaryLayerToMap = (data)=>{
 </script>
 
 <style scoped>
+
+.main-container {
+    position: absolute;
+    top: 62px;
+    bottom: 10px;
+}
+
 .dataset-filter-ui{
-    overflow-y: scroll; 
+    overflow-y: auto; 
     background: transparent; 
     border-radius: 8px;
-    position: absolute;
-    top: 272px;
-    bottom: 10px;
-    left: 381px;
+    position: relative;
     z-index: 10;
     background-color: rgba(255,255,255,0.6);
     backdrop-filter: blur(5px);
@@ -994,11 +1250,10 @@ const addTernaryLayerToMap = (data)=>{
     -moz-backdrop-filter: blur(5px);
     -ms-backdrop-filter: blur(5px);
     border: 1px solid rgba(0, 0, 0, 0.2); 
-    
-   
 }
+
 .dataset-metadata-ui{
-    overflow-y: scroll; 
+    overflow-y: auto; 
     background: transparent; 
     border-radius: 8px;
     position: absolute;
@@ -1012,11 +1267,10 @@ const addTernaryLayerToMap = (data)=>{
     -moz-backdrop-filter: blur(5px);
     -ms-backdrop-filter: blur(5px);
     border: 1px solid rgba(0, 0, 0, 0.2); 
-    
-   
 }
+
 .custom-formula-ui{
-    overflow-y: scroll; 
+    overflow-y: auto; 
     background: transparent; 
     border-radius: 8px;
     position: absolute;
@@ -1030,25 +1284,30 @@ const addTernaryLayerToMap = (data)=>{
     -moz-backdrop-filter: blur(5px);
     -ms-backdrop-filter: blur(5px);
     border: 1px solid rgba(0, 0, 0, 0.2); 
-    
-   
 }
+
 .header{
-    overflow-y: scroll; 
-    background: black; 
+    overflow-y: auto; 
+    background: var(--color-background, black); 
     border-radius: 8px;
-    position: absolute;
-    top: 62px;
-    left: 381px;
+    position: relative;
+    min-height: 210px;
     z-index: 10;
     background-color: rgba(0,0,0,1);
     color: white;
     border: 1px solid rgba(0, 0, 0, 0.2); 
 }
+
 .animated-transform {
   transition: width 0.3s ease, left 0.3s ease;
 }
+
 .animated-metadata-transform {
   transition: width 0.3s ease, left 0.3s ease;
 }
+
+.fill-height {
+  flex: 1;
+}
+
 </style>

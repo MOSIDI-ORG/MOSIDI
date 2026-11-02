@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "serve": "vue-cli-service serve",
+    "serve:production": "vue-cli-service serve --mode production",
     "build": "vue-cli-service build",
     "lint": "vue-cli-service lint"
   },
@@ -21,12 +22,14 @@
     "@fortawesome/free-solid-svg-icons": "^6.5.1",
     "@fortawesome/vue-fontawesome": "^3.0.0-5",
     "@mdi/font": "^7.2.96",
+    "@turf/turf": "^7.4.0",
     "axios": "^1.2.1",
     "bootstrap": "^5.2.3",
     "chart.js": "^4.4.1",
     "colorbrewer": "^1.5.6",
     "core-js": "^3.8.3",
     "d3": "^7.9.0",
+    "driver.js": "^1.8.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^2.5.2",
     "maplibre-gl": "^3.0.0",
@@ -34,6 +37,7 @@
     "vue": "^3.2.13",
     "vue-i18n": "^10.0.6",
     "vue-router": "^4.0.3",
+    "vuedraggable": "^4.1.0",
     "vuetify": "^3.2.4",
     "vuex": "^4.1.0"
   },
