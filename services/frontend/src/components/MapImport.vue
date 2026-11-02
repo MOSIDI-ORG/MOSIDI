@@ -430,6 +430,7 @@ const addToMap = () => {
                 dct_bbox: boundingBox.value,  // from turf.bbox()
                 checked: true,
                 source: 'Local upload',
+                data: parsedGeoJSON.value,
         }
         addedDatasetsStore.addExternalLayer({layerName:selectedFileName.value, metadata:layerMetadata.value})
         datasetSearchStore.activateDatasetSearch({
@@ -546,7 +547,10 @@ const addSelectedWmsLayers = () => {
             legend_url: item.legend_url,
             legend_title: item.dct_title
       })
-       emit("fitBoundsToBBOX", item.dct_bbox)
+      if (item.dct_bbox){
+        emit("fitBoundsToBBOX", item.dct_bbox)
+      }
+       
     })
     datasetSearchStore.activateDatasetSearch({
             searchInitiated: true,

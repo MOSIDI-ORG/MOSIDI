@@ -72,12 +72,6 @@ export const useaddedDatasetsStore = defineStore ({
               compositeKey = `${layerName}`;
             }
             this.addedExternallayers[compositeKey] = { ...metadata, checked: true };
-
-            /*for (const key in this.addedExternallayers) {
-              if (key !== compositeKey && this.addedExternallayers[key].dct_type === 'geojson') {
-                this.addedExternallayers[key].checked = false;
-              }
-            }*/
           }
     }
 })

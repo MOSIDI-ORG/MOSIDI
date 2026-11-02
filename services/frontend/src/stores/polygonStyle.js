@@ -11,7 +11,7 @@ export const usePolygonStyleStore = defineStore ({
             "fill-opacity": 0.7,
             "fill-outline-color": "#000000",
         },
-        polygonStyles: [{'name': 'Simple'}, {'name': 'Categorized'}],
+        polygonStyles: [{'name': 'Simple'}, {'name': 'Categorized'}, {'name': 'Graduated'}],
         colorRecommendation: [
             ["#9e0142","#d53e4f","#f46d43"],
             [ "#fdae61","#fee08b", "#ffffbf"],
@@ -40,8 +40,11 @@ export const usePolygonStyleStore = defineStore ({
                     this.addedPolygonLayersStyles[name]['selectedCategoryColumn'] = ''
                 }
 
-                // initiate the categorize style
+                // initiate the categorize and graduate style
                 this.addedPolygonLayersStyles[name]['categorizedStyle']=JSON.parse(JSON.stringify(this.polygonStyleParams))
+                this.addedPolygonLayersStyles[name]['graduatedStyle']=JSON.parse(JSON.stringify(this.polygonStyleParams))
+                this.addedPolygonLayersStyles[name]['categorizedIntervals']=''
+                this.addedPolygonLayersStyles[name]['graduatedIntervals']=''
             }
             
         },
@@ -49,11 +52,23 @@ export const usePolygonStyleStore = defineStore ({
             this.addedPolygonLayersStyles[layerName]['polygonOutlineSection'] =! this.addedPolygonLayersStyles[layerName]['polygonOutlineSection'];
         },
         addLayerColumnNames(layerName, columnNames){
+            console.log("addLayerColumnNames", layerName, columnNames)
             this.addedPolygonLayersStyles[layerName]['columnNames'] = columnNames;
         },
         addCategorizedStyle(layerName, style){
             this.addedPolygonLayersStyles[layerName]['categorizedStyle']['fill-color'] = style;
+            console.log(this.addedPolygonLayersStyles[layerName]['categorizedStyle']['fill-color'])
+        },
+        addGraduatedStyle(layerName, style){
+            this.addedPolygonLayersStyles[layerName]['graduatedStyle']['fill-color'] = style;
+            console.log(this.addedPolygonLayersStyles[layerName]['graduatedStyle']['fill-color'])
+        },
+        assignCategorizedIntervals(layerName, intervals){
+            this.addedPolygonLayersStyles[layerName]['categorizedIntervals'] = intervals;
+        },
+        assignGraduatedIntervals(layerName, intervals){
+            this.addedPolygonLayersStyles[layerName]['graduatedIntervals'] = intervals;
+            console.log(this.addedPolygonLayersStyles[layerName]['graduatedIntervals'])
         }
-       
     }
 })

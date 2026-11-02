@@ -781,7 +781,7 @@ const addDataUI = (datasettitle, datasetType, geomType, granularity)=> {
                 selectedDataset: datasettitle
             })
             activateStylePanel(datasettitle,geomType)
-            
+            emit("moveLayerToTop", datasettitle)
             
         }
         else if(datasetType=='raster'){
