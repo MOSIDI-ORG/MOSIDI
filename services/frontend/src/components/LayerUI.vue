@@ -104,7 +104,7 @@
 <script setup>
 import { ref, onMounted, defineEmits, computed} from "vue"
 import {
-    getTableNames, /*getGeoserverCoverageSources,*/ getLayerExtent, /*createhexagonFunction*/
+    /*getTableNames, /*getGeoserverCoverageSources,*/ getLayerExtent, /*createhexagonFunction*/
 } from "../services/backend.calls";
 import { useMetadataDialogStore } from '../stores/metadataDialog'
 import { storeToRefs } from 'pinia'
@@ -220,6 +220,7 @@ const toggleClickedLayer = (layerName, geomType) => {
     }
 
 }
+/*
 const sendQuestRequest = async () => {
     const tablenamesfromDB =  await getTableNames()
     
@@ -232,7 +233,7 @@ const sendQuestRequest = async () => {
        
     }
 
-}
+}*/
 
 const getIcon = (value)=> {
     if (value == "MultiPolygon" || value == "Polygon" || value == "Geometry"){
@@ -305,7 +306,7 @@ const activateStylePanel = async (item)=>{
 
 }
 onMounted(() => {
-  sendQuestRequest();
+  //sendQuestRequest();
   //readGeoserverCoverageSources()
 })
 
