@@ -134,7 +134,7 @@
                 
                         <template v-slot:activator="{ props }">
                         
-                            <span v-bind="props" style="text-orientation: mixed;  writing-mode: vertical-rl; "> 
+                            <span v-bind="props" data-legend-vertical style="text-orientation: mixed;  writing-mode: vertical-rl; "> 
                         
                                 {{ lastLegendItem.key.length > 25
                                 ? lastLegendItem.key.slice(0, 25) + '...' 
