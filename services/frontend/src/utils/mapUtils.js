@@ -1,6 +1,7 @@
 import { Popup } from 'maplibre-gl';
 import { useChartStore } from '../stores/chart'
 import { getObservations } from '@/services/frost.service';
+import html2canvas from 'html2canvas';
 
 import { createHTMLAttributeTable } from './createHTMLAttributeTable';
 let popup = null
@@ -425,4 +426,109 @@ export function parseWMSCapabilities(xmlText) {
     });
 
     return layers;
+}
+
+// Rasterize the legend DOM (the LegendUI root element needs class="legend-ui")
+export async function renderLegendBitmap() {
+  const el = document.querySelector('.legend-ui');
+  if (!el) return null;
+
+  await document.fonts.ready;
+
+  return html2canvas(el, {
+    backgroundColor: '#ffffff',
+    scale: 2,
+    useCORS: true,
+    ignoreElements: n =>
+      n.hasAttribute?.('data-html2canvas-ignore'),
+
+    onclone: (_, clone) => {
+      // bivariate Y-axis: kepp the vertical label readable by rotating it 90 degrees
+      const label = clone.querySelector('[data-legend-vertical]');
+      if (!label) return;
+
+      const rect = label.getBoundingClientRect();
+      const style = label.ownerDocument.defaultView.getComputedStyle(label);
+      const canvas = label.ownerDocument.createElement('canvas');
+
+      canvas.width = Math.ceil(rect.width * 2);
+      canvas.height = Math.ceil(rect.height * 2);
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(2, 2);
+      ctx.translate(rect.width / 2, rect.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      ctx.fillStyle = style.color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label.textContent.trim(), 0, 0);
+
+      label.replaceWith(canvas);
+    },
+  });
+}
+
+// patch canvas export so the legend is drawn onto the map image
+export function patchCanvasExportWithLegend(
+  legendCanvas,
+  { widthRatio = 0.2, maxHeightRatio = 0.35, marginRatio = 0.02 } = {}
+) {
+  const proto = HTMLCanvasElement.prototype;
+  const origToDataURL = proto.toDataURL;
+  const origToBlob = proto.toBlob;
+  let timer;
+
+  const restore = () => {
+    proto.toDataURL = origToDataURL;
+    proto.toBlob = origToBlob;
+    clearTimeout(timer);
+  };
+
+  const compose = (src) => {
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(src, 0, 0);
+
+    const scale = Math.min(
+      (out.width * widthRatio) / legendCanvas.width,
+      (out.height * maxHeightRatio) / legendCanvas.height
+    );
+
+    const w = legendCanvas.width * scale;
+    const h = legendCanvas.height * scale;
+    const m = out.width * marginRatio;
+
+    // Bottom-right placement
+    ctx.drawImage(
+      legendCanvas,
+      out.width - w - m,
+      out.height - h - m,
+      w,
+      h
+    );
+
+    return out;
+  };
+
+  const isMapCanvas = (c) => c.classList?.contains('maplibregl-canvas');
+
+  proto.toDataURL = function (...args) {
+    if (!isMapCanvas(this)) return origToDataURL.apply(this, args);
+    restore();
+    return origToDataURL.apply(compose(this), args);
+  };
+
+  proto.toBlob = function (cb, ...args) {
+    if (!isMapCanvas(this)) return origToBlob.call(this, cb, ...args);
+    restore();
+    return origToBlob.call(compose(this), cb, ...args);
+  };
+
+  timer = setTimeout(restore, 60000);
+
 }
