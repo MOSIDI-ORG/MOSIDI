@@ -47,7 +47,10 @@ import TutorialUI from '@/components/TutorialUI.vue';
 import { addPopupToMap, addHoverPopup, removeHoverPopup, addWMSLayerFromExternalProvider, getSelectedFeatureInfo,/*addWMSLayerToMap, toggleWMSLayerVisibility*/ 
 addZoomOnClusterLayer,
 addOnClickSensorThingsLayer,
-addCursorStyleHovering} from '../utils/mapUtils';
+addCursorStyleHovering,
+renderLegendBitmap,
+patchCanvasExportWithLegend
+} from '../utils/mapUtils';
 import { useChartStore } from '../stores/chart'
 //import { useCartographyStore } from '../stores/cartography'
 
@@ -122,14 +125,13 @@ onMounted(() => {
 
 })
 
-const onExportMap = (payload)=> {
+const onExportMap = async (payload) => {
   if (exportControl) {
     map.removeControl(exportControl);
   }
 
- 
   const pageSize = Size[payload.selectedPageSize.toUpperCase()] || Size.A4;
-  const pageOrientation = PageOrientation[payload.selectedPageOrientation] || PageOrientation.Landscape; // or make dynamic if needed
+  const pageOrientation = PageOrientation[payload.selectedPageOrientation] || PageOrientation.Landscape;
   const format = Format[payload.selectedFormat.toUpperCase()] || Format.PNG;
   const dpi = DPI[payload.selectedDPI] || DPI[96];
 
@@ -140,21 +142,20 @@ const onExportMap = (payload)=> {
     DPI: dpi,
     Crosshair: true,
     PrintableArea: true,
-    Local: "de",
+    Local: 'de',
   });
-
-  // Add control to the map (needed to initialize button and internal map reference)
   map.addControl(exportControl);
-  const btn = document.getElementsByClassName('generate-button')[0];
+  // Legend must be visible on screen when rasterized (html2canvas can't render display:none)
+  const legendCanvas = await renderLegendBitmap();
+  if (legendCanvas) patchCanvasExportWithLegend(legendCanvas);
 
+  const btn = document.getElementsByClassName('generate-button')[0];
   if (btn) {
-    btn.click(); // Programmatically click the button
+    btn.click();
   } else {
-    console.error("Export button not found in DOM");
+    console.error('Export button not found in DOM');
   }
-  
- 
-}
+};
 const addLayerToMap = (layerSpecification)=>{
   let vectorSourceLayer = layerSpecification.layerNameInDatabase;
   let vectorUrl = vectorServer + 'gwc/service/tms/1.0.0/brandenburg:' + vectorSourceLayer + '@EPSG%3A900913@pbf/{z}/{x}/{y}.pbf';
@@ -571,65 +572,72 @@ const zoomOut = ()=>{
   map.zoomTo(currentZoom - 0.5);
 }
 
-const addTernaryLayerToMap = (data)=>{
+const addTernaryLayerToMap = (data) => {
+  const layerId =
+    'kommunales_gebiet_dashboard' + data.existingSourceId;
 
-    const layerId = 'kommunales_gebiet_dashboard'+data.existingSourceId
-   
-    const vectorSourceLayer = data.granularity
-    if (!map.getLayer(layerId)) {
-      console.warn("Layer does not exist.")
-      return
-    }
+  const layer = map.getLayer(layerId);
 
-    const layer = map.getLayer(layerId);
-    if (!layer) {
-        console.warn("Layer not found");
-        return;
-    }
-
-    const colorExpression = [
-      "case",
-      ["!=", ["feature-state", "share1"], null],
-      [
-          "rgb",
-          ["*", 255, ["feature-state", "share1"]],
-          ["*", 255, ["feature-state", "share2"]],
-          ["*", 255, ["feature-state", "share3"]]
-      ],
-      "#cccccc"
-    ];
-    let vectorSourceLayerId
-  if (layer.type === "fill") {
-    vectorSourceLayerId = vectorSourceLayer
-    map.setPaintProperty(layerId, "fill-color", colorExpression);
-    map.setPaintProperty(layerId, "fill-opacity", 1);
-    map.setPaintProperty(layerId, "fill-outline-color", "grey");
-  }
-  else if (layer.type === "circle") {
-    vectorSourceLayerId = vectorSourceLayer+'_centroid'
-    map.setPaintProperty(layerId, "circle-color", colorExpression);
-    map.setPaintProperty(layerId, "circle-opacity", 1);
-    map.setPaintProperty(layerId, "circle-stroke-color", "grey");
+  if (!layer || !['fill', 'circle'].includes(layer.type)) {
+    console.warn('Ternary layer missing or unsupported:', layerId);
+    return;
   }
 
-  // Now set feature-state
-  data.ternaryData.forEach(row => {
-    map.setFeatureState(
-      {
-        source: layerId,
-        sourceLayer: vectorSourceLayerId,
-        id: row.kennziffer
-      },
-      {
-        share1: row.share1,
-        share2: row.share2,
-        share3: row.share3
-      }
-    )
-  })
-    
+  // Build one color per feature ID.
+  const colorsById = new window.Map();
 
-}
+  for (const row of data.ternaryData) {
+    if (row.kennziffer == null) continue;
+
+    const shares = [row.share1, row.share2, row.share3];
+
+    // Missing or invalid shares use the grey fallback.
+    if (
+      !shares.every(
+        value =>
+          value != null &&
+          String(value).trim() !== '' &&
+          Number.isFinite(Number(value)) &&
+          Number(value) >= 0 &&
+          Number(value) <= 1
+      )
+    ) {
+      continue;
+    }
+
+    const [r, g, b] = shares.map(value => Number(value) * 255);
+
+    colorsById.set(
+      String(row.kennziffer),
+      `rgb(${r}, ${g}, ${b})`
+    );
+  }
+
+  let colorExpression = '#cccccc';
+
+  if (colorsById.size > 0) {
+    colorExpression = ['match', ['to-string', ['id']]];
+
+    for (const [id, color] of colorsById) {
+      colorExpression.push(id, color);
+    }
+
+    colorExpression.push('#cccccc');
+  }
+
+  const prefix = layer.type; // "fill" or "circle"
+
+  map.setPaintProperty(layerId, `${prefix}-color`, colorExpression);
+  map.setPaintProperty(layerId, `${prefix}-opacity`, 1);
+
+  map.setPaintProperty(
+    layerId,
+    layer.type === 'fill'
+      ? 'fill-outline-color'
+      : 'circle-stroke-color',
+    'grey'
+  );
+};
 
 </script>
 
