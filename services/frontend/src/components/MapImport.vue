@@ -491,6 +491,17 @@ const extractWMSInfo = async () => {
     }
 
     const xmlText = await response.text()
+    const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
+
+    const getMapResource = xml.querySelector(
+      'Capability > Request > GetMap DCPType HTTP Get OnlineResource'
+    );
+
+    const mapUrl =
+      getMapResource?.getAttributeNS(
+        'http://www.w3.org/1999/xlink',
+        'href'
+      ) || serviceUrl;
 
     const WMSMetadata = parseWMSCapabilities(xmlText)
 
@@ -499,7 +510,7 @@ const extractWMSInfo = async () => {
     }
 
     // Store ONLY the clean service URL
-    wmsUrl.value = serviceUrl
+    wmsUrl.value = mapUrl;
 
     wmsMetadata.value = WMSMetadata
     selectedWmsLayers.value = []
