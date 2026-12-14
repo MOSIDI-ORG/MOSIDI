@@ -26,7 +26,7 @@ jobs:
         run: docker-compose ps
       
       - name: Stop running containers
-        run: docker-compose down
+        run: docker-compose down --remove-orphans
 
       - name: Create container data directory
         run: mkdir -p /opt/container-data
