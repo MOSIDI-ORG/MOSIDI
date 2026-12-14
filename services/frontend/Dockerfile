@@ -1,14 +1,13 @@
-FROM node:lts-alpine as build-stage
+FROM node:22-alpine AS build-stage
 
 WORKDIR /app
 
 ENV PATH /app/node_modules/.bin:$PATH
 
-RUN npm install @vue/cli@5.0.8 -g
 
 COPY package.json .
 COPY package-lock.json .
-RUN npm install
+RUN npm ci
 COPY . .
 
 RUN npm run build
