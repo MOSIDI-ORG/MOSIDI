@@ -139,59 +139,70 @@ def get_indicator_data(indicator, granularity):
     return {'indicator': data, 'availabeYears': availabeYears}
 
 def get_geojson_data(tablename):
-    conn = connect()
-    cur = conn.cursor()
-  
-    cur.execute("""
-                SELECT json_build_object(
+    query = sql.SQL("""
+        SELECT json_build_object(
             'type', 'FeatureCollection',
-            'features', json_agg(
-                json_build_object(
-                    'type', 'Feature',
-                    'geometry', ST_AsGeoJSON(t.geom)::json,
-                    'properties', to_jsonb(t) - 'geom'
-                )
+            'features', COALESCE(
+                json_agg(
+                    json_build_object(
+                        'type', 'Feature',
+                        'geometry', ST_AsGeoJSON(t.geom)::json,
+                        'properties', to_jsonb(t) - 'geom'
+                    )
+                ),
+                '[]'::json
             )
         )
-    from "%s" as t
-        ;""" %(tablename))
-    user = cur.fetchall()[0][0]
-    cur.close()
-    conn.close()
-    return user
+        FROM {table} AS t;
+    """).format(
+        table=sql.Identifier("public", tablename)
+    )
+
+    conn = connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchone()[0]
+    finally:
+        conn.close()
 
 def get_layer_extent(tablename):
+    query = sql.SQL("""
+        SELECT json_build_object(
+            'x-min', MIN(ST_XMin(geom)),
+            'y-min', MIN(ST_YMin(geom)),
+            'x-max', MAX(ST_XMax(geom)),
+            'y-max', MAX(ST_YMax(geom))
+        )
+        FROM {table};
+    """).format(
+        table=sql.Identifier("public", tablename)
+    )
+
     conn = connect()
-    cur = conn.cursor()
-  
-    cur.execute("""SELECT 
-                 json_build_object(
-                
-            'x-min', min(ST_XMin(geom)),
-            'y-min', min(ST_YMin(geom)) ,
-            'x-max',max(ST_XMax(geom)),
-            'y-max',max(ST_YMax(geom))
-                )
-        FROM "%s"; 
-        """ % (tablename,))
-    extent = cur.fetchall()[0][0]
-    cur.close()
-    conn.close()
-    return extent
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchone()[0]
+    finally:
+        conn.close()
 
 def get_layer_column_names(tablename):
+    query = """
+        SELECT COALESCE(json_agg(column_name), '[]'::json)
+        FROM information_schema.columns
+        WHERE table_schema = %s
+          AND table_name = %s
+          AND column_name NOT IN ('geom', 'geometry');
+    """
+
     conn = connect()
-    cur = conn.cursor()
-  
-    cur.execute("""SELECT json_agg(column_name)
-                FROM information_schema.columns
-                WHERE table_name = '%s'
-                AND column_name NOT IN ('geom', 'geometry') ; 
-        """ % (tablename,))
-    columnNames = cur.fetchall()[0][0]
-    cur.close()
-    conn.close()
-    return columnNames
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query, ("public", tablename))
+            return cur.fetchone()[0]
+    finally:
+        conn.close()
 
 def create_hexagon_function(tablename):
     conn = connect()
@@ -249,59 +260,73 @@ def create_hexagon_function(tablename):
     conn.close()
 
 def get_distinct_values_per_column_name(columnName, tableName):
+    query = sql.SQL("""
+        SELECT DISTINCT {column}
+        FROM {table}
+        LIMIT %s;
+    """).format(
+        column=sql.Identifier(columnName),
+        table=sql.Identifier("public", tableName),
+    )
+
     conn = connect()
-    cur = conn.cursor()
-    
-    cur.execute("""SELECT json_agg(distinct(%s))
-                FROM "%s" LIMIT 10;
-                
-        """ % (columnName, tableName,))
-    
-    distinct_vals = cur.fetchall()[0][0]
-    print(len(distinct_vals))
-    if (len(distinct_vals)>100):
-        result = "too many rows to be categorized: more than 100"
-    else:
-        result = distinct_vals
-    cur.close()
-    conn.close()
-    return result
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query, (101,))
+            values = [row[0] for row in cur.fetchall()]
+
+            if len(values) > 100:
+                return "too many rows to be categorized: more than 100"
+
+            return values
+    finally:
+        conn.close()
 
 def get_numerical_column_names_for_classification(tableName):
-    conn = connect()
-    cur = conn.cursor()
-    
-    cur.execute("""SELECT json_agg(
-           json_build_object('column_name', column_name, 'data_type', data_type)
-       ) AS columns
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-    AND table_name = '%s'
-    AND data_type IN ('integer', 'bigint', 'smallint', 'numeric', 'decimal', 'real', 'double precision')
-    AND column_name != 'id';
-                
-        """ % ( tableName,))
-    
-    distinct_vals = cur.fetchall()[0][0]
-    
-    cur.close()
-    conn.close()
-    return distinct_vals
+    query = """
+        SELECT COALESCE(
+            json_agg(
+                json_build_object(
+                    'column_name', column_name,
+                    'data_type', data_type
+                )
+            ),
+            '[]'::json
+        )
+        FROM information_schema.columns
+        WHERE table_schema = %s
+          AND table_name = %s
+          AND data_type IN (
+              'integer', 'bigint', 'smallint',
+              'numeric', 'decimal', 'real', 'double precision'
+          )
+          AND column_name != 'id';
+    """
 
-# Helper function to retrieve data from the database
+    conn = connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query, ("public", tableName))
+            return cur.fetchone()[0]
+    finally:
+        conn.close()
+
 def fetch_column_values_from_db(columnName, tableName):
-    conn = connect()  # Your database connection function
-    cur = conn.cursor()
-    
-    # Query to get values from the specified column
-    cur.execute("""SELECT %s FROM "%s"
-                ;  
-        """ % (columnName, tableName,))
-    data = [row[0] for row in cur.fetchall()]
-    
-    cur.close()
-    conn.close()
-    return data
+    query = sql.SQL("""
+        SELECT {column}
+        FROM {table};
+    """).format(
+        column=sql.Identifier(columnName),
+        table=sql.Identifier("public", tableName),
+    )
+
+    conn = connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return [row[0] for row in cur.fetchall()]
+    finally:
+        conn.close()
 
 def get_table_metadata_from_db():
     conn = connect()
